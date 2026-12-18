@@ -1,0 +1,524 @@
+/* App de recolha: ERP-J, ECPCR-E, ECPCR-C, ficha de acompanhamento, guiões,
+   perfil por projeto e índice de discrepância. Sem dependências. */
+{
+const BA = window.BANCO;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(k); } catch { } }
+};
+const uid = () => (self.crypto?.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtN = (x, d = 2) => x == null || isNaN(x) ? '–' : x.toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+let cfg = Object.assign({ url: '', chave: '', leitura: '', projetos: [], cpcj: true, inv: false }, LS.get('erp_cfg', {}));
+let fixo = Object.assign({ projeto: '', inst: '' }, LS.get('erp_fixo', {}));
+let regs = LS.get('erp_registos', []);
+let run = LS.get('erp_rascunho', null);
+let remotos = [];
+const gCfg = () => LS.set('erp_cfg', cfg), gRegs = () => LS.set('erp_registos', regs), gRun = () => run ? LS.set('erp_rascunho', run) : LS.del('erp_rascunho');
+
+/* Parâmetros de ligação: ?i=instrumento&p=projeto&s=url&k=chave */
+const qp = new URLSearchParams(location.search);
+if ([...qp.keys()].length) {
+  if (qp.get('s')) cfg.url = qp.get('s');
+  if (qp.get('k')) cfg.chave = qp.get('k');
+  if (qp.get('p')) fixo.projeto = qp.get('p');
+  if (qp.get('i')) fixo.inst = qp.get('i');
+  gCfg(); LS.set('erp_fixo', fixo);
+  try { history.replaceState(null, '', location.pathname + (fixo.inst ? '#' + fixo.inst : '')); } catch { }
+}
+
+const INST = {
+  erpj: { nome: 'ERP-J', longo: 'Escala de Responsividade Percebida pelos Jovens', quem: 'Jovens dos 15 aos 24 anos', cor: '#c8553d' },
+  ecpcre: { nome: 'ECPCR-E', longo: 'Capacidade Psicossocial Comunitária de Resposta · equipas', quem: 'Coordenadores, técnicos, dinamizadores e monitores', cor: '#2f9a6e' },
+  ecpcrc: { nome: 'ECPCR-C', longo: 'Capacidade Psicossocial Comunitária de Resposta · consórcio', quem: 'Entidade promotora, gestora e parceiros', cor: '#6b5ba7' }
+};
+const todosItens = { erpj: [...BA.ERPJ_NUCLEO, ...BA.ERPJ_CPCJ, ...BA.ERPJ_COND], ecpcre: BA.ECPCRE, ecpcrc: BA.ECPCRC };
+const dimDe = { erpj: BA.DIM_ERPJ, ecpcre: BA.DIM_E, ecpcrc: BA.DIM_C };
+const porId = {}; for (const k in todosItens) for (const it of todosItens[k]) porId[k + ':' + it.id] = it;
+
+/* ---------- Diálogo na página ---------- */
+function dialogo(txt, botoes) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="dlg-c" role="dialog" aria-modal="true"><p>${esc(txt)}</p><div class="row">${botoes.map((b, i) => `<button class="${i ? 'btn' : 'btn sec'}" data-i="${i}">${esc(b)}</button>`).join('')}</div></div>`;
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { d.remove(); res(+b.dataset.i); } });
+    document.body.append(d); d.querySelector('button:last-child').focus();
+  });
+}
+function aviso(txt) { const t = $('#toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- Sincronização com Google Sheets (Apps Script) ---------- */
+let aEnviar = false;
+async function sincronizar(manual) {
+  const pend = regs.filter(r => !r._env);
+  atualizarEstado();
+  if (!pend.length) { if (manual) aviso('Nada por enviar.'); return; }
+  if (!cfg.url) { if (manual) aviso('Falta o endereço do Google Sheets (Dados e definições).'); return; }
+  if (aEnviar || !navigator.onLine) { if (manual && !navigator.onLine) aviso('Sem ligação. Os dados ficam guardados neste aparelho.'); return; }
+  aEnviar = true;
+  try {
+    const corpo = { chave: cfg.chave, registos: pend.map(r => { const o = { ...r }; delete o._env; return o; }) };
+    const resp = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(corpo) });
+    const j = await resp.json();
+    if (!j.ok) throw new Error(j.erro || 'recusado');
+    const ok = new Set(j.ids || []);
+    regs.forEach(r => { if (ok.has(r.id)) r._env = Date.now(); });
+    gRegs(); if (manual) aviso(`Enviados ${ok.size} registos.`);
+  } catch (e) {
+    if (manual) aviso('Não foi possível enviar: ' + e.message + '. Os dados continuam guardados.');
+  } finally { aEnviar = false; atualizarEstado(); }
+}
+function atualizarEstado() {
+  const n = regs.filter(r => !r._env).length, el = $('#estado');
+  if (el) el.textContent = n ? `${n} por enviar` : (cfg.url ? 'Tudo enviado' : 'Só neste aparelho');
+}
+addEventListener('online', () => sincronizar());
+
+/* ---------- Construção dos passos de cada questionário ---------- */
+function passos(r) {
+  const it = item => ({ t: 'item', item });
+  const T = BA.TEXTOS;
+  if (r.inst === 'erpj') return [
+    { t: 'consent', txt: T.erpj.consentimento, idade: true },
+    { t: 'info', txt: T.erpj.instrucao },
+    it({ id: 'F1', dim: 'FI', txt: T.erpj.filtro, fmt: 'simnao', ori: 'Pergunta de filtro' }),
+    ...(r.resp.F1 === 1 ? [{ t: 'multi', id: 'F2', txt: T.erpj.filtroMeio, op: T.erpj.meios }] : []),
+    ...BA.ERPJ_NUCLEO.map(it),
+    ...(cfg.cpcj ? BA.ERPJ_CPCJ.map(it) : []),
+    ...BA.ERPJ_COND.map(it),
+    { t: 'choice', id: 'genero', txt: 'Por fim: como te identificas?', op: ['rapariga', 'rapaz', 'outro', 'prefiro não responder'] },
+    { t: 'fim' }];
+  if (r.inst === 'ecpcre') {
+    const P = T.ecpcre.partes, grp = p => BA.ECPCRE.filter(i => p === 'A' ? i.id.startsWith('EA') : p === 'C' ? i.dim === 'C' : !i.id.startsWith('EA') && i.dim !== 'C');
+    return [{ t: 'consent', txt: T.ecpcre.consentimento },
+      { t: 'choice', id: 'funcao', txt: 'Qual é a tua função no projeto?', op: T.ecpcre.funcoes },
+      { t: 'info', txt: P.A }, ...grp('A').map(it), { t: 'info', txt: P.B }, ...grp('B').map(it), { t: 'info', txt: P.C }, ...grp('C').map(it), { t: 'fim' }];
+  }
+  return [{ t: 'consent', txt: T.ecpcrc.consentimento },
+    { t: 'choice', id: 'entidade', txt: 'Que entidade representa?', op: T.ecpcrc.entidades },
+    { t: 'info', txt: T.ecpcrc.instrucao }, ...BA.ECPCRC.map(it), { t: 'fim' }];
+}
+
+function iniciar(inst) {
+  run = { inst, i: 0, resp: {}, meta: { projeto: fixo.projeto || '' }, inicio: new Date().toISOString() };
+  gRun(); location.hash = 'q'; render();
+}
+
+function vQuestionario() {
+  if (!run) { location.hash = ''; return ''; }
+  document.body.classList.add('resp');
+  const ps = passos(run), p = ps[Math.min(run.i, ps.length - 1)];
+  const itens = ps.filter(x => x.t === 'item'), pos = p.t === 'item' ? itens.indexOf(p) + 1 : itens.filter((x, k) => ps.indexOf(x) < run.i).length;
+  const pct = Math.round(100 * pos / itens.length);
+  const topo = `<div class="qtopo"><span>${esc(INST[run.inst].nome)}${run.meta.projeto ? ' · ' + esc(run.meta.projeto) : ''}</span><div class="barra" aria-label="Progresso ${pct}%"><i style="width:${pct}%"></i></div><button class="lnk" id="sair">Sair</button></div>`;
+  let corpo = '';
+  if (p.t === 'consent') {
+    const projs = cfg.projetos.map(x => `<option value="${esc(x)}">`).join('');
+    corpo = `<div class="qcard">${ico(run.inst, INST[run.inst].cor)}<h2>${esc(INST[run.inst].longo)}</h2><p>${esc(p.txt)}</p>
+      ${fixo.projeto ? '' : `<label>Projeto<input id="c_proj" list="lp" value="${esc(run.meta.projeto)}" autocomplete="off" placeholder="Código do projeto"><datalist id="lp">${projs}</datalist></label>`}
+      ${p.idade ? `<label>Idade<select id="c_idade"><option value="">Escolhe</option>${Array.from({ length: 10 }, (_, k) => 15 + k).map(a => `<option ${run.meta.idade == a ? 'selected' : ''}>${a}</option>`).join('')}<option value="outra" ${run.meta.idade === 'outra' ? 'selected' : ''}>Outra idade</option></select></label>
+      <label class="chk" id="l_enc" hidden><input type="checkbox" id="c_enc" ${run.meta.consent_enc ? 'checked' : ''}> O meu encarregado de educação autorizou a minha participação.</label>` : ''}
+      <label class="chk"><input type="checkbox" id="c_ok" ${run.meta.consent ? 'checked' : ''}> ${run.inst === 'ecpcrc' ? 'Li a informação e aceito participar.' : 'Li a informação e aceito participar.'}</label>
+      <p class="erro" id="c_erro"></p><button class="btn big" id="c_go">Começar</button></div>`;
+  } else if (p.t === 'info') {
+    corpo = `<div class="qcard info">${ILUS_INFO}<p class="lead">${esc(p.txt)}</p><button class="btn big" id="seg">Continuar</button></div>`;
+  } else if (p.t === 'item') {
+    const it = p.item, E = BA.ESCALAS[it.fmt], v = run.resp[it.id];
+    const num = ['conc', 'concA', 'freqE', 'cec'].includes(it.fmt) && E.op.some(o => !o[1]);
+    const ops = E.op.map(([val, l]) => `<button class="op v${it.fmt === 'cec' ? val + 1 : val} ${v === val ? 'sel' : ''}" data-v="${val}" aria-pressed="${v === val}">${['simnao', 'a4', 'a5', 'a10'].includes(it.fmt) ? '' : `<b>${val}</b>`}<span>${esc(l)}</span></button>`).join('');
+    const d = dimDe[run.inst][it.dim];
+    corpo = `<div class="qcard item" style="--c:${d?.cor || '#2e7fa8'}"><p class="cont">${pos} de ${itens.length}</p>${cfg.inv ? `<p class="meta">${esc(it.id)} · ${esc(d?.nome || it.dim)} · ${esc(it.ori)}</p>` : ''}
+      <h2 class="q">${esc(it.txt)}</h2>
+      <div class="ops ${num ? 'linha' : 'col'}">${ops}</div>
+      ${num ? `<div class="ext"><span>${esc(E.op[0][1])}</span><span>${esc(E.op.at(-1)[1])}</span></div>` : ''}
+      ${E.ns ? `<button class="op ns ${v === 'NS' ? 'sel' : ''}" data-v="NS">Não sei</button>` : ''}
+      <div class="nav"><button class="btn sec" id="ant">Anterior</button><button class="btn sec" id="seg">${v === undefined ? 'Saltar' : 'Seguinte'}</button></div></div>`;
+  } else if (p.t === 'multi') {
+    const v = run.resp[p.id] || [];
+    corpo = `<div class="qcard"><h2 class="q">${esc(p.txt)}</h2><p class="meta">Podes escolher mais do que um.</p>
+      ${p.op.map((o, k) => `<label class="chk op2"><input type="checkbox" data-o="${esc(o)}" ${v.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}
+      <div class="nav"><button class="btn sec" id="ant">Anterior</button><button class="btn" id="seg">Seguinte</button></div></div>`;
+  } else if (p.t === 'choice') {
+    const v = run.meta[p.id];
+    corpo = `<div class="qcard"><h2 class="q">${esc(p.txt)}</h2><div class="ops col">${p.op.map(o => `<button class="op ch ${v === o ? 'sel' : ''}" data-c="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <div class="nav"><button class="btn sec" id="ant">Anterior</button><button class="btn sec" id="seg">Seguinte</button></div></div>`;
+  } else if (p.t === 'fim') {
+    if (!run.feito) concluir();
+    corpo = `<div class="qcard info">${ILUS_FIM}<h2>Obrigado!</h2><p class="lead">As tuas respostas ficaram registadas.</p>
+      <button class="btn big" id="nova">Nova resposta</button>${fixo.inst ? '' : '<button class="btn sec" id="inicio">Voltar ao início</button>'}</div>`;
+  }
+  return topo + corpo;
+}
+
+function concluir() {
+  const fim = new Date();
+  const rec = { id: uid(), instrumento: run.inst, versao: BA.versao, projeto: run.meta.projeto, inicio: run.inicio, fim: fim.toISOString(), duracao_s: Math.round((fim - new Date(run.inicio)) / 1000) };
+  for (const k of ['idade', 'consent', 'consent_enc', 'genero', 'funcao', 'entidade']) if (run.meta[k] !== undefined) rec[k] = run.meta[k];
+  if (run.inst === 'erpj') rec.cpcj_incluido = cfg.cpcj;
+  for (const [k, v] of Object.entries(run.resp)) rec[k] = Array.isArray(v) ? v.join('; ') : v;
+  regs.push(rec); gRegs(); run.feito = true; gRun(); sincronizar();
+}
+
+function ligarQuestionario() {
+  const ps = passos(run), p = ps[Math.min(run.i, ps.length - 1)];
+  const ir = d => { run.i = Math.max(0, Math.min(passos(run).length - 1, run.i + d)); gRun(); render(); scrollTo(0, 0); };
+  $('#sair')?.addEventListener('click', async () => {
+    if (run.feito || await dialogo('Sair do questionário? As respostas dadas até aqui não ficam guardadas.', ['Continuar', 'Sair']) === 1) { run = null; gRun(); document.body.classList.remove('resp'); location.hash = ''; }
+  });
+  $('#ant')?.addEventListener('click', () => ir(-1));
+  $('#seg')?.addEventListener('click', () => {
+    if (p.t === 'multi') run.resp[p.id] = [...document.querySelectorAll('[data-o]:checked')].map(x => x.dataset.o);
+    ir(1);
+  });
+  if (p.t === 'consent') {
+    const idade = $('#c_idade'), enc = $('#l_enc');
+    const upd = () => { if (enc) enc.hidden = !(idade.value && idade.value !== 'outra' && +idade.value < 18); };
+    idade?.addEventListener('change', upd); upd();
+    $('#c_go').addEventListener('click', () => {
+      const err = $('#c_erro'), proj = fixo.projeto || $('#c_proj').value.trim();
+      if (!proj) return err.textContent = 'Indica o projeto.';
+      if (idade && !idade.value) return err.textContent = 'Indica a tua idade.';
+      if (idade && idade.value === 'outra') return err.textContent = 'Este questionário destina-se a jovens dos 15 aos 24 anos.';
+      if (enc && !enc.hidden && !$('#c_enc').checked) return err.textContent = 'Para participar com menos de 18 anos é preciso a autorização do encarregado de educação.';
+      if (!$('#c_ok').checked) return err.textContent = 'Para continuar, assinala que aceitas participar.';
+      Object.assign(run.meta, { projeto: proj, consent: true });
+      if (idade) { run.meta.idade = +idade.value; run.meta.consent_enc = +idade.value < 18 ? true : ''; }
+      ir(1);
+    });
+  }
+  document.querySelectorAll('.op[data-v]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.v === 'NS' ? 'NS' : +b.dataset.v;
+    run.resp[p.item.id] = v;
+    document.querySelectorAll('.op').forEach(x => x.classList.toggle('sel', x === b));
+    gRun(); setTimeout(() => ir(1), 220);
+  }));
+  document.querySelectorAll('.op[data-c]').forEach(b => b.addEventListener('click', () => {
+    run.meta[p.id] = b.dataset.c; document.querySelectorAll('.op').forEach(x => x.classList.toggle('sel', x === b));
+    gRun(); setTimeout(() => ir(1), 220);
+  }));
+  $('#nova')?.addEventListener('click', () => { const i = run.inst, pj = run.meta.projeto; iniciar(i); if (!fixo.projeto) { run.meta.projeto = pj; gRun(); render(); } });
+  $('#inicio')?.addEventListener('click', () => { run = null; gRun(); document.body.classList.remove('resp'); location.hash = ''; });
+}
+
+/* ---------- Ilustrações e ícones (SVG em linha) ---------- */
+const ICO = {
+  erpj: '<path d="M6 9a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-5l-6 5v-5a5 5 0 0 1-4-5z"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/><circle cx="20" cy="12" r="1.4" fill="currentColor"/>',
+  ecpcre: '<circle cx="11" cy="10" r="4"/><circle cx="22" cy="11" r="3.2"/><path d="M3 26c0-5 3.6-8 8-8s8 3 8 8M18.5 19.2c4.6-.8 8.5 1.6 8.5 6.8"/>',
+  ecpcrc: '<circle cx="16" cy="6.5" r="3.2"/><circle cx="6.5" cy="24" r="3.2"/><circle cx="25.5" cy="24" r="3.2"/><path d="M14.4 9.3 8 21.2M17.6 9.3 24 21.2M9.7 24h12.6"/>',
+  ficha: '<rect x="7" y="5" width="18" height="23" rx="3"/><path d="M12 5V3.5h8V5M11.5 13l2.2 2.2 4.3-4.4M11.5 21h9"/>',
+  guioes: '<rect x="12" y="3.5" width="8" height="14" rx="4"/><path d="M7.5 14a8.5 8.5 0 0 0 17 0M16 22.5V28M11.5 28h9"/>',
+  resultados: '<path d="M5 27h22"/><rect x="7" y="15" width="4" height="9" rx="1"/><rect x="14" y="9" width="4" height="15" rx="1"/><rect x="21" y="4" width="4" height="20" rx="1"/>'
+};
+const ico = (k, c) => `<span class="ico" style="--c:${c}"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg></span>`;
+function ilustracao() {
+  const n = [[60, 210, '#2e7fa8', 'Condição'], [130, 120, '#2f9a6e', 'Processo'], [215, 175, '#d9952b', 'Resultado'], [290, 90, '#c8553d', 'Circuito'], [355, 175, '#8b7bd1', 'Retorno']];
+  return `<svg class="ilus" viewBox="0 0 420 330" role="img" aria-label="Percurso de um contributo dos jovens em cinco elos: condição, processo, resultado, circuito e retorno">
+    <defs><radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="210" cy="150" r="150" fill="url(#gl)"/>
+    <path d="M14 70h66a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12H44l-16 14v-14H14A12 12 0 0 1 2 108V82a12 12 0 0 1 12-12z" fill="#fff"/>
+    <circle cx="30" cy="95" r="4.5" fill="#16324f"/><circle cx="47" cy="95" r="4.5" fill="#16324f"/><circle cx="64" cy="95" r="4.5" fill="#16324f"/>
+    <path d="M40 140 C 50 190, 60 205, 60 210 S 100 130, 130 120 S 190 170, 215 175 S 265 95, 290 90 S 340 150, 355 175" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+    ${n.map(([x, y, c, l], i) => `<g><circle cx="${x}" cy="${y}" r="27" fill="${c}"/><circle cx="${x}" cy="${y}" r="27" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="6"/>
+      <text x="${x}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">${i + 1}</text>
+      <text x="${x}" y="${y + (i % 2 ? -38 : 48)}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${l}</text></g>`).join('')}
+    <path d="M372 232 C 350 312, 120 318, 52 282" fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M58 270 50 281l13 4" fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="215" y="324" text-anchor="middle" font-size="13" font-weight="600" fill="#ffd27a">resposta fundamentada que desce até aos jovens</text></svg>`;
+}
+const ILUS_INFO = '<svg class="ilus-p" viewBox="0 0 160 90" aria-hidden="true"><path d="M10 12h70a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H40l-14 12V54H10A10 10 0 0 1 0 44V22a10 10 0 0 1 10-10z" fill="#2e7fa8"/><path d="M80 34h70a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10h-16v12l-14-12H80a10 10 0 0 1-10-10V44a10 10 0 0 1 10-10z" fill="#d9952b"/><circle cx="28" cy="33" r="4" fill="#fff"/><circle cx="45" cy="33" r="4" fill="#fff"/><circle cx="62" cy="33" r="4" fill="#fff"/><path d="M98 56l10 9 20-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ILUS_FIM = '<svg class="ilus-p fim" viewBox="0 0 160 120" aria-hidden="true">' + [[20, 20, '#c8553d'], [140, 28, '#2f9a6e'], [30, 96, '#6b5ba7'], [132, 100, '#d9952b'], [12, 60, '#2e7fa8'], [150, 66, '#c8553d'], [52, 8, '#d9952b'], [110, 112, '#2e7fa8']].map(([x, y, c], i) => i % 2 ? `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2" fill="${c}" transform="rotate(30 ${x} ${y})"/>` : `<circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`).join('') + '<circle cx="80" cy="60" r="40" fill="#2f9a6e"/><path d="M62 61l12 12 24-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- Início ---------- */
+let pedidoInstalar = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; if (!location.hash || location.hash === '#inicio') render(); });
+
+function vInicio() {
+  if (fixo.inst && INST[fixo.inst]) {
+    const I = INST[fixo.inst];
+    return `<section class="hero solo" style="--c:${I.cor}">${ico(fixo.inst, I.cor)}<h1>${esc(I.longo)}</h1><p>${esc(I.quem)}${fixo.projeto ? ' · Projeto ' + esc(fixo.projeto) : ''}</p>
+      ${run && !run.feito ? '<button class="btn big" id="retomar">Retomar questionário</button>' : ''}<button class="btn big" data-ini="${fixo.inst}">Começar</button>${instalarHTML()}</section>`;
+  }
+  const n = { erpj: 0, ecpcre: 0, ecpcrc: 0, ficha: 0, guiao: 0 };
+  for (const r of regs) n[r.instrumento] = (n[r.instrumento] || 0) + 1;
+  const cards = Object.entries(INST).map(([k, I]) => `<article class="card" style="--c:${I.cor}">${ico(k, I.cor)}<h3>${esc(I.nome)}</h3><p>${esc(I.longo)}</p><p class="meta">${esc(I.quem)}</p>
+    <div class="row"><button class="btn" data-ini="${k}">Responder</button><span class="meta">${n[k]} neste aparelho</span></div></article>`).join('');
+  return `<section class="hero"><div><p class="sobre">Doutoramento em Política Social · instrumentos provisórios</p><h1>O que acontece às propostas dos jovens?</h1>
+    <p>Recolha dos instrumentos do ${esc(BA.versao)}: questionários para jovens, equipas e consórcios, ficha de acompanhamento de decisões e guiões das entrevistas. Funciona sem rede e envia para o Google Sheets quando houver ligação.</p>
+    ${run && !run.feito ? `<button class="btn big" id="retomar">Retomar ${esc(INST[run.inst].nome)} em curso</button>` : ''}${instalarHTML()}</div>
+    ${ilustracao()}</section>
+    <h2 class="sec">Questionários</h2><section class="grid">${cards}</section><h2 class="sec">Acompanhamento e análise</h2><section class="grid">
+    <article class="card" style="--c:#d9952b">${ico('ficha', '#d9952b')}<h3>Ficha de acompanhamento</h3><p>Rasto de cada contributo dos jovens que exija decisão, da entrada à devolução.</p><div class="row"><a class="btn" href="#ficha">Abrir fichas</a><span class="meta">${n.ficha} fichas</span></div></article>
+    <article class="card" style="--c:#2e7fa8">${ico('guioes', '#2e7fa8')}<h3>Guiões G1 a G7</h3><p>Entrevistas e grupos de discussão, com notas por pergunta.</p><div class="row"><a class="btn" href="#guioes">Abrir guiões</a><span class="meta">${n.guiao} sessões</span></div></article>
+    <article class="card" style="--c:#16324f">${ico('resultados', '#3a6a9a')}<h3>Resultados</h3><p>Perfil por projeto e índice de discrepância entre equipa e jovens.</p><div class="row"><a class="btn" href="#resultados">Ver resultados</a></div></article>
+    </section>`;
+}
+function instalarHTML() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), inst = matchMedia('(display-mode: standalone)').matches;
+  if (inst) return '';
+  if (pedidoInstalar) return '<button class="btn sec" id="instalar">Instalar no telemóvel</button>';
+  if (ios) return '<p class="meta">Para instalar no iPhone: botão Partilhar, depois "Adicionar ao ecrã principal".</p>';
+  return '';
+}
+
+/* ---------- Ficha de acompanhamento ---------- */
+let fichaAberta = null;
+function estadoFicha(f) {
+  if (!f.decisao || f.decisao === 'ainda sem decisão') return ['pend', 'Sem decisão'];
+  if (f.jovens_informados !== 'sim') return ['dev', 'Falta devolução'];
+  return ['ok', 'Fechada'];
+}
+function vFicha() {
+  if (fichaAberta) {
+    const f = fichaAberta, projs = cfg.projetos.map(x => `<option value="${esc(x)}">`).join('');
+    const campo = c => {
+      const v = esc(f[c.id] ?? ''), id = 'f_' + c.id;
+      if (c.t === 'area') return `<label>${esc(c.l)}<textarea id="${id}" rows="3">${v}</textarea></label>`;
+      if (c.t === 'sel') return `<label>${esc(c.l)}<select id="${id}"><option value=""></option>${c.op.map(o => `<option ${f[c.id] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+      if (c.t === 'projeto') return `<label>${esc(c.l)}<input id="${id}" list="lpf" value="${v}" autocomplete="off"><datalist id="lpf">${projs}</datalist></label>`;
+      return `<label>${esc(c.l)}<input id="${id}" type="${c.t === 'num' ? 'number' : c.t === 'date' ? 'date' : 'text'}" value="${v}"></label>`;
+    };
+    return `<div class="titulo"><h1>Ficha de acompanhamento</h1><p>Uma ficha por cada contributo dos jovens que exija decisão. Não regista nomes de jovens.</p></div>
+      <form id="fform" class="ficha">${BA.FICHA.map(s => `<fieldset><legend><b>${s.s}</b> ${esc(s.nome)} <small>${esc(s.sub)}</small></legend>
+      <div class="campos">${s.campos.map(campo).join('')}</div>${cfg.inv ? `<p class="meta">Base: ${esc(s.base)}</p>` : ''}</fieldset>`).join('')}
+      <div class="row"><button class="btn" type="submit">Guardar ficha</button><button class="btn sec" type="button" id="fcanc">Cancelar</button></div></form>`;
+  }
+  const fs = regs.filter(r => r.instrumento === 'ficha').sort((a, b) => (b.data_contributo || '').localeCompare(a.data_contributo || ''));
+  const pend = fs.filter(f => estadoFicha(f)[0] !== 'ok').length;
+  return `<div class="titulo"><h1>Ficha de acompanhamento de decisões</h1><p>${fs.length} fichas · ${pend} pendentes até terem decisão e devolução.</p>
+    <button class="btn" id="fnova">Nova ficha</button></div>
+    <div class="lista">${fs.map(f => { const [c, t] = estadoFicha(f); return `<button class="linha-f" data-f="${esc(f.id)}"><span class="chip ${c}">${t}</span><b>${esc(f.n_registo || 's/ n.º')}</b> ${esc(f.projeto)} · ${esc(f.data_contributo)}<span class="txt">${esc((f.proposta || '').slice(0, 140))}</span></button>`; }).join('') || '<p class="meta">Ainda não há fichas neste aparelho.</p>'}</div>`;
+}
+function ligarFicha() {
+  $('#fnova')?.addEventListener('click', () => {
+    const n = regs.filter(r => r.instrumento === 'ficha').length + 1;
+    fichaAberta = { id: uid(), instrumento: 'ficha', versao: BA.versao, projeto: fixo.projeto || cfg.projetos[0] || '', n_registo: String(n).padStart(3, '0'), data_contributo: hoje() };
+    render();
+  });
+  document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { fichaAberta = { ...regs.find(r => r.id === b.dataset.f) }; render(); }));
+  $('#fcanc')?.addEventListener('click', () => { fichaAberta = null; render(); });
+  $('#fform')?.addEventListener('submit', e => {
+    e.preventDefault();
+    for (const s of BA.FICHA) for (const c of s.campos) { const v = $('#f_' + c.id).value; fichaAberta[c.id] = c.t === 'num' && v !== '' ? +v : v; }
+    fichaAberta.atualizado = new Date().toISOString(); delete fichaAberta._env;
+    const i = regs.findIndex(r => r.id === fichaAberta.id);
+    if (i >= 0) regs[i] = fichaAberta; else regs.push(fichaAberta);
+    gRegs(); fichaAberta = null; aviso('Ficha guardada.'); sincronizar(); render();
+  });
+}
+
+/* ---------- Guiões ---------- */
+let guiaoAberto = null;
+function vGuioes() {
+  if (guiaoAberto) {
+    const g = BA.GUIOES.find(x => x.id === guiaoAberto.guiao); let n = 0;
+    return `<div class="titulo"><h1><span class="tag">${g.id}</span> ${esc(g.nome)}</h1><p>${esc(g.info)}</p></div>
+      <div class="aviso">Antes de começar: consentimento informado, garantia de confidencialidade e declaração da dupla condição do investigador. Gravação só com autorização.</div>
+      <div class="campos sessao"><label>Projeto ou contexto<input id="s_contexto" value="${esc(guiaoAberto.contexto || '')}"></label><label>Data<input type="date" id="s_data" value="${esc(guiaoAberto.data || hoje())}"></label>
+      <label>N.º de participantes<input type="number" id="s_n" value="${esc(guiaoAberto.n_participantes || '')}"></label><label>Código da sessão<input id="s_cod" value="${esc(guiaoAberto.codigo || '')}"></label></div>
+      ${g.blocos.map((b, k) => `<section class="bloco"><h3>Bloco ${k + 1}. ${esc(b.nome)} ${b.oe ? `<small>${esc(b.oe)}</small>` : ''}</h3>
+        ${b.q.map(q => { n++; return `<div class="pq"><p><b>${n}.</b> ${esc(q)}</p><textarea id="n_q${n}" rows="2" placeholder="Notas">${esc(guiaoAberto['q' + n] || '')}</textarea></div>`; }).join('')}</section>`).join('')}
+      ${g.fecho ? `<p class="meta">${esc(g.fecho)}</p>` : ''}
+      <div class="row"><button class="btn" id="g_ok">Guardar notas</button><button class="btn sec" id="g_x">Fechar</button></div>`;
+  }
+  const ses = regs.filter(r => r.instrumento === 'guiao');
+  return `<div class="titulo"><h1>Guiões das entrevistas e dos grupos de discussão</h1><p>Semiestruturados. Cada bloco liga-se a um objetivo específico e a uma dimensão da responsividade.</p></div>
+    <div class="grid">${BA.GUIOES.map(g => `<article class="card"><h3><span class="tag">${g.id}</span> ${esc(g.nome)}</h3><p class="meta">${esc(g.info)}</p>
+      <div class="row"><button class="btn" data-g="${g.id}">Nova sessão</button><span class="meta">${ses.filter(s => s.guiao === g.id).length} sessões</span></div></article>`).join('')}</div>
+    ${ses.length ? `<h2>Sessões registadas</h2><div class="lista">${ses.map(s => `<button class="linha-f" data-s="${esc(s.id)}"><span class="tag">${esc(s.guiao)}</span> ${esc(s.contexto)} · ${esc(s.data)} ${esc(s.codigo || '')}</button>`).join('')}</div>` : ''}`;
+}
+function ligarGuioes() {
+  document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { guiaoAberto = { id: uid(), instrumento: 'guiao', guiao: b.dataset.g, versao: BA.versao }; render(); scrollTo(0, 0); }));
+  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { guiaoAberto = { ...regs.find(r => r.id === b.dataset.s) }; render(); scrollTo(0, 0); }));
+  $('#g_x')?.addEventListener('click', () => { guiaoAberto = null; render(); });
+  $('#g_ok')?.addEventListener('click', () => {
+    const g = guiaoAberto;
+    Object.assign(g, { contexto: $('#s_contexto').value, data: $('#s_data').value, n_participantes: $('#s_n').value, codigo: $('#s_cod').value, atualizado: new Date().toISOString() });
+    document.querySelectorAll('[id^=n_q]').forEach(t => g[t.id.slice(2)] = t.value);
+    delete g._env; const i = regs.findIndex(r => r.id === g.id); if (i >= 0) regs[i] = g; else regs.push(g);
+    gRegs(); aviso('Notas guardadas.'); sincronizar();
+  });
+}
+
+/* ---------- Resultados: perfil e índice de discrepância ---------- */
+const numV = v => (v === '' || v == null || v === 'NS' || isNaN(+v)) ? null : +v;
+const media = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+const mediaResp = (r, ids) => media(ids.map(id => numV(r[id])));
+function dados() {
+  const m = new Map(); for (const r of [...remotos, ...regs]) if (r.id) m.set(r.id, r);
+  return [...m.values()];
+}
+function grupos(lista) { const g = {}; for (const r of lista) (g[r.projeto || '(sem projeto)'] ||= []).push(r); return g; }
+function perfil(inst, dims) {
+  const lista = dados().filter(r => r.instrumento === inst), g = grupos(lista);
+  const itemsDe = ds => todosItens[inst].filter(i => ds.includes(i.dim) && !['simnao', 'a4', 'a5', 'a10'].includes(i.fmt)).map(i => i.id);
+  return Object.entries(g).sort().map(([p, rs]) => ({ p, n: rs.length, v: dims.map(([, ds]) => media(rs.map(r => mediaResp(r, itemsDe(ds))))) }));
+}
+function tabelaPerfil(titulo, inst, dims, max) {
+  const rows = perfil(inst, dims);
+  if (!rows.length) return `<h3>${titulo}</h3><p class="meta">Sem respostas.</p>`;
+  return `<h3>${titulo}</h3><div class="scroll"><table class="perfil"><thead><tr><th>Projeto</th><th>n</th>${dims.map(([l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${esc(r.p)}</td><td>${r.n}</td>${r.v.map(v => `<td><span class="barra-c"><i style="width:${v == null ? 0 : Math.round(100 * v / max)}%"></i></span>${fmtN(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function vResultados() {
+  const ds = dados(), g = { e: grupos(ds.filter(r => r.instrumento === 'ecpcre')), j: grupos(ds.filter(r => r.instrumento === 'erpj')) };
+  const projs = [...new Set([...Object.keys(g.e), ...Object.keys(g.j)])].sort();
+  const linhas = projs.map(p => {
+    const E = g.e[p] || [], J = g.j[p] || [];
+    return { p, ne: E.length, nj: J.length, v: BA.DISCREPANCIA.map(d => { const a = media(E.map(r => mediaResp(r, d.equipa))), b = media(J.map(r => mediaResp(r, d.jovens))); return a == null || b == null ? null : a - b; }) };
+  });
+  const cor = v => { if (v == null) return ''; const a = Math.min(1, Math.abs(v) / 2); return `background:${v > 0 ? `rgba(200,85,61,${(0.12 + 0.6 * a).toFixed(2)})` : `rgba(46,127,168,${(0.12 + 0.6 * a).toFixed(2)})`}`; };
+  return `<div class="titulo"><h1>Resultados por projeto</h1><p>${ds.filter(r => ['erpj', 'ecpcre', 'ecpcrc'].includes(r.instrumento)).length} questionários (${regs.length} registos neste aparelho${remotos.length ? `, ${remotos.length} do Google Sheets` : ''}).</p>
+    <button class="btn sec" id="r_carregar">Carregar dados do Google Sheets</button></div>
+    <section class="painel"><h2>Índice de discrepância entre informantes</h2>
+    <p>Média da equipa nos itens espelho da ECPCR-E (Parte B) menos a média dos jovens nos itens correspondentes da ERP-J. Calcula-se a média de cada respondente nos itens da dimensão e, depois, a média dos respondentes do projeto. "Não sei" fica fora do cálculo. Serve para orientar o acompanhamento e a capacitação, e não para classificar equipas.</p>
+    <p class="legenda"><span class="sw q"></span>Positivo: a equipa declara práticas que os jovens não percebem <span class="sw f"></span>Negativo: os jovens percebem mais do que a equipa declara</p>
+    ${linhas.length ? `<div class="scroll"><table class="disc"><thead><tr><th>Projeto</th><th>n equipa</th><th>n jovens</th>${BA.DISCREPANCIA.map(d => `<th class="${d.sub ? 'sub' : ''}">${esc(d.nome.trim())}</th>`).join('')}</tr></thead>
+    <tbody>${linhas.map(l => `<tr><td>${esc(l.p)}</td><td>${l.ne}</td><td>${l.nj}</td>${l.v.map(v => `<td style="${cor(v)}">${v == null ? '–' : (v > 0 ? '+' : '') + fmtN(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="meta">Ainda não há respostas de equipas e de jovens.</p>'}
+    </section>
+    <section class="painel"><h2>Perfil por projeto</h2><p class="meta">Médias por dimensão. Ficam de fora os itens Sim/Não e de três categorias.</p>
+    ${tabelaPerfil('ERP-J (1 a 5)', 'erpj', [['Espaço e voz', ['CP']], ['D1', ['D1']], ['D2', ['D2F', 'D2D']], ['D3', ['D3M', 'D3S']], ['Alcance', ['AL']], ['CPC-J seg.', ['SE']], ['CPC-J conf.', ['CT']]], 5)}
+    ${tabelaPerfil('ECPCR-E (1 a 5)', 'ecpcre', [['A1', ['A1']], ['A2', ['A2']], ['A3', ['A3']], ['A4', ['A4']], ['B', ['BD1', 'BD2F', 'BD2D', 'BD3', 'BRA']], ['C', ['C']]], 5)}
+    ${tabelaPerfil('ECPCR-C (0 a 4)', 'ecpcrc', [['Participação jovem', ['PJ']], ['Influência', ['DI']], ['Registo', ['RM']]], 4)}</section>`;
+}
+function ligarResultados() {
+  $('#r_carregar')?.addEventListener('click', async () => {
+    if (!cfg.url || !cfg.leitura) return aviso('Indica o endereço e a chave de leitura em Dados e definições.');
+    try {
+      const u = new URL(cfg.url); u.searchParams.set('chave', cfg.leitura);
+      const j = await (await fetch(u)).json(); if (!j.ok) throw new Error(j.erro);
+      remotos = Object.entries(j.dados).flatMap(([inst, rows]) => rows.map(r => ({ ...r, instrumento: r.instrumento || inst })));
+      aviso(`Carregados ${remotos.length} registos.`); render();
+    } catch (e) { aviso('Falhou: ' + e.message); }
+  });
+}
+
+/* ---------- Banco de itens ---------- */
+let filtroBanco = 'erpj', buscaBanco = '';
+function vBanco() {
+  const lista = todosItens[filtroBanco], D = dimDe[filtroBanco], q = buscaBanco.toLowerCase();
+  const visiveis = lista.filter(i => !q || [i.id, i.txt, i.base, i.ori, i.nota].join(' ').toLowerCase().includes(q));
+  const res = {}; for (const i of lista) { const r = (res[i.dim] ||= { pre: 0, resp: 0, novo: 0 }); r[i.tipo]++; }
+  let dimAnt = '';
+  return `<div class="titulo"><h1>Banco de itens</h1><p>${esc(BA.versao)}. Os itens em pares candidatos aparecem lado a lado; a escolha faz-se na validação.</p>
+    <div class="row"><select id="b_inst" aria-label="Instrumento">${Object.entries(INST).map(([k, I]) => `<option value="${k}" ${k === filtroBanco ? 'selected' : ''}>${I.nome}</option>`).join('')}</select>
+    <input id="b_q" type="search" placeholder="Procurar no texto, base ou nota" value="${esc(buscaBanco)}"></div></div>
+    <div class="scroll"><table class="resumo"><thead><tr><th>Dimensão</th><th>Pré-projeto</th><th>RESPONSIVE</th><th>Novos</th><th>Total</th></tr></thead><tbody>
+    ${Object.entries(res).map(([d, r]) => `<tr><td>${esc(D[d]?.nome || d)}</td><td>${r.pre}</td><td>${r.resp}</td><td>${r.novo}</td><td><b>${r.pre + r.resp + r.novo}</b></td></tr>`).join('')}</tbody></table></div>
+    <div class="banco">${visiveis.map(i => { const h = i.dim !== dimAnt ? `<h3 style="--c:${D[i.dim]?.cor}">${esc(D[i.dim]?.nome || i.dim)}</h3>` : ''; dimAnt = i.dim;
+      return h + `<div class="bitem"><b class="cod">${esc(i.id)}</b><div><p>${esc(i.txt)}</p><p class="meta"><span class="chip t-${i.tipo}">${esc(i.ori)}</span> Escala: ${esc(nomeEscala(i.fmt))}</p>
+      <p class="meta"><b>Base</b> ${esc(i.base)}${i.nota ? ` · <b>Nota</b> ${esc(i.nota)}` : ''}</p>${i.orig ? `<p class="meta orig"><b>Original</b> "${esc(i.orig)}"</p>` : ''}</div></div>`; }).join('')}</div>`;
+}
+const nomeEscala = f => ({ freq: 'frequência 1 a 5, com "não sei"', conc: 'concordância 1 a 5, com "não sei"', concA: 'concordância 1 a 5', freqE: 'frequência 1 a 5, com "não sei"', simnao: 'Sim / Não', a4: 'Não, nunca / Sim, algumas vezes / Sim, frequentemente', a5: 'Não / Sim, com dúvidas / Sim', a10: 'Não / Sim, com dificuldade / Sim, sem dificuldade', cec: '0 a 4 (CEC-P)' }[f] || f);
+function ligarBanco() {
+  $('#b_inst')?.addEventListener('change', e => { filtroBanco = e.target.value; render(); });
+  $('#b_q')?.addEventListener('input', e => { buscaBanco = e.target.value; const p = e.target.selectionStart; render(); const n = $('#b_q'); n.focus(); n.setSelectionRange(p, p); });
+}
+
+/* ---------- Dados e definições ---------- */
+function csv(rows, cols) {
+  const c = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '\ufeff' + [cols.join(';'), ...rows.map(r => cols.map(k => c(r[k])).join(';'))].join('\n');
+}
+function colunas(inst, rows) {
+  const meta = ['id', 'instrumento', 'versao', 'projeto', 'inicio', 'fim', 'duracao_s'];
+  const itens = inst in todosItens ? (inst === 'erpj' ? ['F1', 'F2'] : []).concat(todosItens[inst].map(i => i.id)) : [];
+  const resto = [...new Set(rows.flatMap(Object.keys))].filter(k => !meta.includes(k) && !itens.includes(k) && k !== '_env');
+  return [...meta, ...resto, ...itens];
+}
+function livroCodigos() {
+  const rows = [];
+  for (const [k, lista] of Object.entries(todosItens)) for (const i of lista) {
+    const E = BA.ESCALAS[i.fmt];
+    rows.push({ instrumento: INST[k].nome, codigo: i.id, dimensao: dimDe[k][i.dim]?.nome || i.dim, texto: i.txt, escala: nomeEscala(i.fmt), valores: E.op.map(([v, l]) => `${v}=${l || v}`).join(' | ') + (E.ns ? ' | NS=Não sei' : ''), origem: i.ori, base: i.base, nota: i.nota, original: i.orig });
+  }
+  return csv(rows, ['instrumento', 'codigo', 'dimensao', 'texto', 'escala', 'valores', 'origem', 'base', 'nota', 'original']);
+}
+function descarregar(nome, txt) {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = nome; document.body.append(a); a.click(); a.remove(); } catch { }
+}
+function vDados() {
+  const cont = k => regs.filter(r => r.instrumento === k);
+  const tipos = [['erpj', 'ERP-J'], ['ecpcre', 'ECPCR-E'], ['ecpcrc', 'ECPCR-C'], ['ficha', 'Fichas'], ['guiao', 'Guiões']];
+  return `<div class="titulo"><h1>Dados e definições</h1><p>Os registos ficam guardados neste aparelho até serem enviados para o Google Sheets.</p></div>
+    <section class="painel"><h2>Registos neste aparelho</h2>
+    <div class="scroll"><table><thead><tr><th>Instrumento</th><th>Total</th><th>Por enviar</th><th>Exportar</th></tr></thead><tbody>
+    ${tipos.map(([k, l]) => `<tr><td>${l}</td><td>${cont(k).length}</td><td>${cont(k).filter(r => !r._env).length}</td><td><button class="lnk" data-csv="${k}">CSV</button> <button class="lnk" data-cp="${k}">Copiar</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="row"><button class="btn" id="d_sync">Enviar agora</button><button class="btn sec" id="d_livro">Livro de códigos (CSV)</button><button class="btn sec" id="d_limpar">Apagar registos já enviados</button></div></section>
+    <section class="painel"><h2>Ligação ao Google Sheets</h2>
+    <div class="campos"><label>Endereço da app web do Apps Script<input id="d_url" value="${esc(cfg.url)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label>Chave de recolha<input id="d_chave" value="${esc(cfg.chave)}" autocomplete="off"></label>
+    <label>Chave de leitura (só investigador)<input id="d_leit" type="password" value="${esc(cfg.leitura)}" autocomplete="off"></label>
+    <label>Projetos (um código por linha)<textarea id="d_proj" rows="4">${esc(cfg.projetos.join('\n'))}</textarea></label></div>
+    <label class="chk"><input type="checkbox" id="d_cpcj" ${cfg.cpcj ? 'checked' : ''}> Incluir o módulo opcional CPC-J na ERP-J</label>
+    <label class="chk"><input type="checkbox" id="d_inv" ${cfg.inv ? 'checked' : ''}> Modo investigador: mostrar código, dimensão e origem dos itens</label>
+    <div class="row"><button class="btn" id="d_gravar">Guardar definições</button></div></section>
+    <section class="painel"><h2>Ligação para um projeto</h2><p>Gera uma ligação que abre diretamente o questionário, com o projeto e o envio já configurados. Serve para enviar aos jovens ou às equipas, ou para preparar um tablet do projeto.</p>
+    <div class="campos"><label>Instrumento<select id="l_inst">${Object.entries(INST).map(([k, I]) => `<option value="${k}">${I.nome}</option>`).join('')}</select></label>
+    <label>Projeto<input id="l_proj" list="lpl"><datalist id="lpl">${cfg.projetos.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label></div>
+    <div class="row"><button class="btn sec" id="l_gerar">Gerar ligação</button></div><div id="l_out"></div></section>
+    <section class="painel"><h2>Este aparelho</h2><p>${fixo.inst ? `Está fixado no ${esc(INST[fixo.inst]?.nome || fixo.inst)}${fixo.projeto ? ', projeto ' + esc(fixo.projeto) : ''}.` : 'Modo completo (todos os instrumentos).'}</p>
+    ${fixo.inst || fixo.projeto ? '<button class="btn sec" id="d_desfixar">Voltar ao modo completo</button>' : ''}</section>`;
+}
+function ligarDados() {
+  document.querySelectorAll('[data-csv],[data-cp]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.csv || b.dataset.cp, rows = regs.filter(r => r.instrumento === k), txt = csv(rows, colunas(k, rows));
+    if (b.dataset.csv) descarregar(`${k}_${hoje()}.csv`, txt);
+    else try { await navigator.clipboard.writeText(txt); aviso('Copiado.'); } catch { aviso('Não foi possível copiar.'); }
+  }));
+  $('#d_sync').addEventListener('click', () => sincronizar(true));
+  $('#d_livro').addEventListener('click', () => descarregar('livro_de_codigos_v5.csv', livroCodigos()));
+  $('#d_limpar').addEventListener('click', async () => {
+    const n = regs.filter(r => r._env).length;
+    if (!n) return aviso('Não há registos enviados para apagar.');
+    if (await dialogo(`Apagar ${n} registos já enviados deste aparelho? Continuam no Google Sheets.`, ['Cancelar', 'Apagar']) === 1) { regs = regs.filter(r => !r._env); gRegs(); render(); }
+  });
+  $('#d_gravar').addEventListener('click', () => {
+    Object.assign(cfg, { url: $('#d_url').value.trim(), chave: $('#d_chave').value.trim(), leitura: $('#d_leit').value.trim(), projetos: $('#d_proj').value.split('\n').map(s => s.trim()).filter(Boolean), cpcj: $('#d_cpcj').checked, inv: $('#d_inv').checked });
+    gCfg(); aviso('Definições guardadas.'); render(); sincronizar();
+  });
+  $('#d_desfixar')?.addEventListener('click', () => { fixo = { projeto: '', inst: '' }; LS.set('erp_fixo', fixo); render(); });
+  $('#l_gerar').addEventListener('click', () => {
+    const u = new URL(location.href.split('#')[0].split('?')[0]);
+    u.searchParams.set('i', $('#l_inst').value); if ($('#l_proj').value.trim()) u.searchParams.set('p', $('#l_proj').value.trim());
+    if (cfg.url) u.searchParams.set('s', cfg.url); if (cfg.chave) u.searchParams.set('k', cfg.chave);
+    $('#l_out').innerHTML = `<p class="url"><code>${esc(u.href)}</code></p><div class="row"><button class="btn sec" id="l_copiar">Copiar ligação</button></div><div id="qr"></div>`;
+    $('#l_copiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.href); aviso('Ligação copiada.'); } catch { aviso('Não foi possível copiar.'); } });
+    desenharQR(u.href);
+  });
+}
+function desenharQR(txt) {
+  const fazer = () => { try { const q = qrcode(0, 'M'); q.addData(txt); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); } catch { } };
+  if (self.qrcode) return fazer();
+  const s = document.createElement('script'); s.src = 'js/vendor/qrcode.js'; s.onload = fazer; document.head.append(s);
+}
+
+/* ---------- Encaminhamento ---------- */
+const VISTAS = {
+  '': [vInicio, () => { }], inicio: [vInicio, () => { }], q: [vQuestionario, ligarQuestionario], ficha: [vFicha, ligarFicha], guioes: [vGuioes, ligarGuioes],
+  resultados: [vResultados, ligarResultados], banco: [vBanco, ligarBanco], dados: [vDados, ligarDados]
+};
+function render() {
+  let h = location.hash.slice(1);
+  if (INST[h]) { if (!run || run.inst !== h || run.feito) { iniciar(h); return; } h = 'q'; }
+  if (h !== 'q') document.body.classList.remove('resp');
+  document.body.classList.toggle('fixo', !!fixo.inst);
+  const [v, ligar] = VISTAS[h] || VISTAS[''];
+  $('#v').innerHTML = v();
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
+  document.querySelectorAll('[data-ini]').forEach(b => b.addEventListener('click', () => iniciar(b.dataset.ini)));
+  $('#retomar')?.addEventListener('click', () => { location.hash = 'q'; });
+  $('#instalar')?.addEventListener('click', async () => { if (pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar = null; render(); } });
+  if (h === 'q' && !run) return;
+  ligar(); atualizarEstado();
+}
+addEventListener('hashchange', () => { fichaAberta = null; guiaoAberto = null; render(); });
+render(); sincronizar();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { }
+}
+}
