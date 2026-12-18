@@ -759,7 +759,7 @@ function vDados() {
     <label>Projetos (um código por linha)<textarea id="d_proj" rows="4">${esc(cfg.projetos.join('\n'))}</textarea></label></div>
     <label class="chk"><input type="checkbox" id="d_cpcj" ${cfg.cpcj ? 'checked' : ''}> Incluir o módulo opcional CPC-J na ERP-J</label>
     <label class="chk"><input type="checkbox" id="d_inv" ${cfg.inv ? 'checked' : ''}> Modo investigador: mostrar código, dimensão e origem dos itens</label>
-    <div class="row"><button class="btn" id="d_gravar">Guardar definições</button><button class="btn sec" id="d_testar">Testar a ligação</button></div><p id="d_teste" class="meta" aria-live="polite"></p></section>
+    <div class="row"><button class="btn" id="d_gravar">Guardar definições</button><button class="btn sec" id="d_testar">Testar a ligação</button><button class="btn sec" id="d_outro">Configurar outro aparelho</button></div><p id="d_teste" class="meta" aria-live="polite"></p><div id="d_outro_out"></div></section>
     <section class="painel"><h2>Ligação para um projeto ou para uma entrevista à distância</h2><p>Gera uma ligação que abre diretamente o questionário, ou um guião para resposta à distância por voz ou por escrito, com o projeto e o envio já configurados. Serve para enviar aos jovens, às equipas ou aos entrevistados, ou para preparar um tablet do projeto.</p>
     <div class="campos"><label>Instrumento<select id="l_inst"><optgroup label="Questionários">${Object.entries(INST).map(([k, I]) => `<option value="${k}">${I.nome}</option>`).join('')}</optgroup>
       <optgroup label="Guiões: resposta à distância">${BA.TEXTOS.guiao.participante.map(id => `<option value="${id}">${id} · ${esc(BA.GUIOES.find(g => g.id === id).nome.split('(')[0].trim())}</option>`).join('')}</optgroup></select></label>
@@ -813,6 +813,15 @@ function ligarDados() {
   };
   $('#l_inst').addEventListener('change', updLig); updLig();
   $('#l_previa').addEventListener('click', () => previsualizar($('#l_inst').value));
+  $('#d_outro').addEventListener('click', () => {
+    if (!cfg.url) return aviso('Guarda primeiro o endereço e a chave de recolha.');
+    const u = new URL(location.href.split('#')[0].split('?')[0]);
+    u.searchParams.set('s', cfg.url); if (cfg.chave) u.searchParams.set('k', cfg.chave);
+    $('#d_outro_out').innerHTML = `<p>Abre esta ligação no outro aparelho (telemóvel ou tablet), ou lê o código QR com a câmara. O aparelho fica com o endereço e a chave de recolha, em modo completo. A chave de leitura não vai na ligação: se precisares dela nesse aparelho, escreve-a lá.</p>
+      <p class="url"><code>${esc(u.href)}</code></p><div class="row"><button class="btn sec" id="d_outro_cp">Copiar ligação</button></div><div id="qr2" class="qr"></div>`;
+    $('#d_outro_cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.href); aviso('Ligação copiada.'); } catch { aviso('Não foi possível copiar.'); } });
+    desenharQR(u.href, '#qr2');
+  });
   $('#d_testar').addEventListener('click', async () => {
     const out = $('#d_teste'), url = $('#d_url').value.trim(), chave = $('#d_chave').value.trim(), leit = $('#d_leit').value.trim();
     if (!url) return out.textContent = 'Falta o endereço da app web do Apps Script.';
@@ -840,8 +849,8 @@ function ligarDados() {
     desenharQR(u.href);
   });
 }
-function desenharQR(txt) {
-  const fazer = () => { try { const q = qrcode(0, 'M'); q.addData(txt); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); } catch { } };
+function desenharQR(txt, alvo = '#qr') {
+  const fazer = () => { try { const q = qrcode(0, 'M'); q.addData(txt); q.make(); $(alvo).innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); } catch { } };
   if (self.qrcode) return fazer();
   const s = document.createElement('script'); s.src = 'js/vendor/qrcode.js'; s.onload = fazer; document.head.append(s);
 }

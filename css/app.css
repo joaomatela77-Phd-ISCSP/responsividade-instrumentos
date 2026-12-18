@@ -150,7 +150,7 @@ table.disc td:first-child{text-align:left}
 .orig{font-style:italic}
 .resumo td:not(:first-child),.resumo th:not(:first-child){text-align:center}
 .url{background:var(--bg);border-radius:10px;padding:10px;margin-top:12px}
-#qr svg{margin-top:12px;background:#fff;border-radius:10px;width:180px;height:auto}
+#qr svg,#qr2 svg{margin-top:12px;background:#fff;border-radius:10px;width:180px;height:auto}
 .dlg{position:fixed;inset:0;background:rgba(10,16,24,.55);display:grid;place-items:center;padding:16px;z-index:10}
 .dlg-c{background:var(--pap);border-radius:20px;padding:24px;max-width:420px;width:100%;box-shadow:var(--sh)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;visibility:hidden;background:#12202e;color:#fff;padding:12px 18px;border-radius:14px;max-width:min(92vw,520px);transition:all .25s;z-index:20}
