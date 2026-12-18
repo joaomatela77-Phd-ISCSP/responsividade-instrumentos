@@ -125,6 +125,7 @@ function criarAudio(pasta, c, b64) {
     linha.instrumento = FOLHA_AUDIO;
     linha.fileId = f.getId();
     linha.bytes = f.getSize();
+    linha.link = f.getUrl();
     linha.transcricao_estado = '';
     guardar(linha);
     return { ok: true, completo: true, fileId: linha.fileId, bytes: linha.bytes };

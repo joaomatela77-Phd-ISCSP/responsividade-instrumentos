@@ -198,3 +198,9 @@ pre{background:var(--bg);border-radius:10px;padding:12px;font-size:13px;white-sp
 .transc .tx{white-space:pre-wrap;background:var(--pap);border-radius:10px;padding:10px 12px;font-size:15px}
 .gp-voz{margin:0 0 6px}
 .gpq textarea{font-size:17px}
+
+/* Pré-visualização do investigador */
+.previa{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;background:#8b5cb8;color:#fff;border-radius:14px;padding:8px 14px;margin:6px 0 4px;font-size:14px}
+.previa .lnk{color:#fff;font-weight:700}
+.dica{margin:-6px 0 0;font-size:13.5px}
+.qcard.sem-anim{animation:none}

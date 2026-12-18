@@ -118,7 +118,7 @@
   async function contagem() {
     if (!self.indexedDB) return { total: 0, porEnviar: 0, enviados: 0, bytes: 0 };
     const l = await todos('clips');
-    return { total: l.length, porEnviar: l.filter(c => c.estado === 'local').length, enviados: l.filter(c => c.estado === 'enviado').length, bytes: l.reduce((s, c) => s + (c.buf ? c.buf.byteLength : 0), 0) };
+    return { total: l.length, porEnviar: l.filter(c => c.estado === 'local' && c.modo !== 'previa').length, enviados: l.filter(c => c.estado === 'enviado').length, bytes: l.reduce((s, c) => s + (c.buf ? c.buf.byteLength : 0), 0) };
   }
 
   /* ---------- Envio ---------- */
@@ -136,7 +136,7 @@
     enviando = true;
     let enviados = 0, falhas = 0, erro = '';
     try {
-      const pend = (await todos('clips')).filter(c => c.estado === 'local' && c.buf);
+      const pend = (await todos('clips')).filter(c => c.estado === 'local' && c.buf && c.modo !== 'previa');
       for (const [k, c] of pend.entries()) {
         try {
           const s = b64(c.buf), n = Math.max(1, Math.ceil(s.length / PARTE));

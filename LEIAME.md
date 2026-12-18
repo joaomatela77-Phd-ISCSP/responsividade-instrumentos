@@ -10,6 +10,7 @@ App web instalável (PWA) para recolher os instrumentos provisórios do Anexo E 
 4. **Implementar > Nova implementação > Tipo: App da Web**. Executar como: **eu**. Quem tem acesso: **Qualquer pessoa**. Autoriza quando o Google pedir.
 5. Copia o endereço que termina em `/exec`.
 6. Na app, abre **Dados** e preenche o endereço, a chave de recolha, a chave de leitura e a lista de projetos. Guarda.
+7. Carrega em **Testar a ligação**. A app confirma se o envio, a leitura e as gravações estão a funcionar, e avisa se o Apps Script ainda for a versão antiga.
 
 Cada instrumento fica numa folha própria (`erpj`, `ecpcre`, `ecpcrc`, `ficha`, `guiao`), uma linha por resposta, uma coluna por item. As fichas e as sessões dos guiões atualizam a mesma linha quando são editadas. As gravações ficam na pasta privada "Responsividade · áudio" do teu Google Drive e na folha `audio`, uma linha por gravação.
 
@@ -60,6 +61,12 @@ Cada gravação aparece debaixo da pergunta, com reprodução, duração e estad
 
 Em entrevistas por Zoom ou Teams, a app só capta o que o microfone do aparelho ouve. Para melhor qualidade, grava na própria plataforma e usa a app para as notas.
 
+Cada gravação já enviada tem uma ligação **Abrir no Drive**. A folha `audio` tem também uma coluna `link` com o endereço de cada ficheiro.
+
+### Ver como o participante
+
+Em **Guiões**, o botão **Ver como participante** (G1, G2, G3 e G6) abre o guião tal como o participante o vê. O mesmo acontece com **Dados > Pré-visualizar como participante**, para qualquer questionário ou guião. Uma barra roxa indica a pré-visualização. Nada é guardado nem enviado, e as gravações de teste apagam-se ao voltar ao modo investigador.
+
 ### Resposta à distância (participante)
 
 Em **Dados > Ligação para um projeto**, escolhe um guião em "Guiões: resposta à distância" (G1, G2, G3 ou G6), o projeto e um código para o entrevistado, sem nomes. A ligação e o código QR abrem o guião com:
@@ -67,6 +74,7 @@ Em **Dados > Ligação para um projeto**, escolhe um guião em "Guiões: respost
 - uma pergunta por ecrã;
 - resposta por voz ou por escrito;
 - consentimento para participar e consentimento separado para a gravação de voz. Sem o consentimento de voz, só há resposta por escrito.
+- uma dica por baixo da caixa de texto: o participante também pode ditar a resposta com o microfone do teclado do telemóvel. Esse ditado é uma função do telemóvel, não da app, e pode passar pelos servidores da Google ou da Apple.
 
 A gravação só é enviada quando o participante avança para a pergunta seguinte: até lá, pode ouvir, apagar e gravar de novo. No fim, o aparelho do participante apaga as suas cópias depois de o Drive confirmar cada ficheiro. Se o participante apagar uma gravação que já foi enviada, o identificador fica em `audios_apagados` na folha `guiao`, para a apagares do Drive. A sessão aparece nos teus **Guiões** com a etiqueta "à distância" depois de carregares os dados.
 
