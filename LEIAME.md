@@ -30,6 +30,19 @@ Em **Dados > Ligação para um projeto**, escolhe o instrumento e o projeto e ge
 
 Todos os itens, escalas, guiões e a correspondência do índice de discrepância estão em `js/dados.js`. Edita só esse ficheiro. Depois de publicar, muda a versão em `sw.js` (`erp-v1` para `erp-v2`) para os telemóveis receberem a atualização.
 
+## Análise estatística (módulo Python)
+
+Há duas formas de correr as mesmas análises, com o mesmo código (`analise/analise.py`):
+
+- **Na app, separador Análise.** O Python corre no browser (Pyodide); da primeira vez descarrega cerca de 20 MB. Dá para simular dados com uma estrutura conhecida ou analisar as respostas recolhidas. Inclui fiabilidade (alfa e ómega), análise paralela, AFE (eixo principal, promax), AFC de 3 contra 5 fatores, ICC por projeto e índice de discrepância.
+- **No notebook `analise/analise_instrumentos_v1.ipynb`.** É a versão reprodutível para a tese, com uma simulação de Monte Carlo sobre a dimensão da amostra. Para correr: `pip install -r analise/requirements.txt`, depois `jupyter notebook` na pasta `analise`.
+
+**Validação obrigatória.** Os resultados são exploratórios. A app e o notebook exportam os dados simulados em CSV e geram a sintaxe SPSS equivalente (`validacao_erpj.sps`). A AFC final deve ser feita no R (lavaan, estimador WLSMV), no JASP ou no AMOS. O código foi verificado contra o scipy (normal bivariada), o pingouin (alfa), o factor_analyzer (extração fatorial) e o statsmodels (ICC). A rotação promax segue o R (`stats::promax`) e pode diferir do SPSS na segunda casa decimal.
+
+**Ponto de atenção para a orientação:** no banco atual, o seguimento tem um só item na ERP-J (J28). No modelo de 5 fatores, esse fator só se estima fixando a variância residual a zero. Para testar o seguimento como dimensão autónoma, são precisos pelo menos dois ou três itens.
+
+Depois de alterar itens em `js/dados.js`, corre `node ferramentas/exportar_banco.js` para atualizar `analise/banco_v5.json`.
+
 ## Decisões a confirmar com a orientação
 
 - **Escalas:** segui a regra do Anexo E. Os itens do RESPONSIVE usam frequência (Nunca a Sempre); os da ECPC-J e os novos usam concordância de 1 a 5; ambos com "Não sei", que fica fora das médias. Alguns itens novos estão formulados como pergunta (J21, J22, J28) e ficam com escala de concordância; a harmonização decide-se nas entrevistas cognitivas.
@@ -44,5 +57,6 @@ Todos os itens, escalas, guiões e a correspondência do índice de discrepânci
 - `index.html`, `css/app.css`, `js/app.js`: a app.
 - `js/dados.js`: banco de itens, escalas, ficha, guiões e índice.
 - `apps-script/Code.gs`: recetor no Google Sheets.
+- `analise/`: código Python, notebook, banco em JSON e requisitos.
 - `sw.js`, `manifest.webmanifest`, `icons/`: instalação e modo offline.
 - `fonts/jakarta.woff2` (Plus Jakarta Sans, licença OFL) e `js/vendor/qrcode.js` (qrcode-generator, licença MIT).

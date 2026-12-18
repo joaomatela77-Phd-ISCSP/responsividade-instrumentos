@@ -1,6 +1,6 @@
 /* Modo offline: guarda a app no aparelho. Mudar a versão a cada atualização dos ficheiros. */
-const V = 'erp-v1';
-const FICHEIROS = ['./', 'index.html', 'css/app.css', 'js/dados.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/jakarta.woff2', 'js/vendor/qrcode.js'];
+const V = 'erp-v2';
+const FICHEIROS = ['./', 'index.html', 'css/app.css', 'js/dados.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/jakarta.woff2', 'js/vendor/qrcode.js', 'analise/analise.py'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FICHEIROS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

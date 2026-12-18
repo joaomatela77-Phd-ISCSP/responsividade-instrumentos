@@ -1,0 +1,1981 @@
+{
+ "versao": "Anexo E v5 (18/12/2026)",
+ "ESCALAS": {
+  "freq": {
+   "ns": true,
+   "op": [
+    [
+     1,
+     "Nunca"
+    ],
+    [
+     2,
+     "Raramente"
+    ],
+    [
+     3,
+     "Algumas vezes"
+    ],
+    [
+     4,
+     "Frequentemente"
+    ],
+    [
+     5,
+     "Sempre"
+    ]
+   ]
+  },
+  "conc": {
+   "ns": true,
+   "op": [
+    [
+     1,
+     "Discordo totalmente"
+    ],
+    [
+     2,
+     ""
+    ],
+    [
+     3,
+     ""
+    ],
+    [
+     4,
+     ""
+    ],
+    [
+     5,
+     "Concordo totalmente"
+    ]
+   ]
+  },
+  "concA": {
+   "ns": false,
+   "op": [
+    [
+     1,
+     "Discordo totalmente"
+    ],
+    [
+     2,
+     ""
+    ],
+    [
+     3,
+     ""
+    ],
+    [
+     4,
+     ""
+    ],
+    [
+     5,
+     "Concordo totalmente"
+    ]
+   ]
+  },
+  "freqE": {
+   "ns": true,
+   "op": [
+    [
+     1,
+     "Nunca"
+    ],
+    [
+     2,
+     ""
+    ],
+    [
+     3,
+     ""
+    ],
+    [
+     4,
+     ""
+    ],
+    [
+     5,
+     "Sempre"
+    ]
+   ]
+  },
+  "simnao": {
+   "ns": false,
+   "op": [
+    [
+     1,
+     "Sim"
+    ],
+    [
+     0,
+     "Não"
+    ]
+   ]
+  },
+  "a4": {
+   "ns": false,
+   "op": [
+    [
+     0,
+     "Não, nunca"
+    ],
+    [
+     1,
+     "Sim, algumas vezes"
+    ],
+    [
+     2,
+     "Sim, frequentemente"
+    ]
+   ]
+  },
+  "a5": {
+   "ns": false,
+   "op": [
+    [
+     0,
+     "Não"
+    ],
+    [
+     1,
+     "Sim, com dúvidas"
+    ],
+    [
+     2,
+     "Sim"
+    ]
+   ]
+  },
+  "a10": {
+   "ns": false,
+   "op": [
+    [
+     0,
+     "Não"
+    ],
+    [
+     1,
+     "Sim, com dificuldade"
+    ],
+    [
+     2,
+     "Sim, sem dificuldade"
+    ]
+   ]
+  },
+  "cec": {
+   "ns": false,
+   "op": [
+    [
+     0,
+     "Inexistente"
+    ],
+    [
+     1,
+     "Existe informalmente"
+    ],
+    [
+     2,
+     "Existe formalmente, mas é pouco aplicado"
+    ],
+    [
+     3,
+     "Existe, é aplicado e monitorizado"
+    ],
+    [
+     4,
+     "Existe, é aplicado, monitorizado e revisto periodicamente"
+    ]
+   ]
+  }
+ },
+ "DIM_ERPJ": {
+  "CP": {
+   "nome": "Condição prévia. Espaço e voz",
+   "cor": "#c8553d"
+  },
+  "D1": {
+   "nome": "D1. Consideração",
+   "cor": "#2e7fa8"
+  },
+  "D2F": {
+   "nome": "D2. Resposta fundamentada · fundamentação",
+   "cor": "#2f9a6e"
+  },
+  "D2D": {
+   "nome": "D2. Resposta fundamentada · devolução",
+   "cor": "#2f9a6e"
+  },
+  "D3M": {
+   "nome": "D3. Incorporação · mudança",
+   "cor": "#d9952b"
+  },
+  "D3S": {
+   "nome": "D3. Incorporação · seguimento",
+   "cor": "#d9952b"
+  },
+  "AL": {
+   "nome": "Extensão multinível. Alcance para lá do projeto",
+   "cor": "#6b5ba7"
+  },
+  "SE": {
+   "nome": "CPC-J · Segurança emocional",
+   "cor": "#c8553d"
+  },
+  "CT": {
+   "nome": "CPC-J · Confiança nos técnicos",
+   "cor": "#6b5ba7"
+  },
+  "AJ": {
+   "nome": "Condições · Ajustamento conjunto",
+   "cor": "#c8553d"
+  },
+  "SF": {
+   "nome": "Condições · Segurança para falar",
+   "cor": "#6b5ba7"
+  },
+  "AQ": {
+   "nome": "Condições · Acesso a quem decide",
+   "cor": "#2e7fa8"
+  },
+  "EP": {
+   "nome": "Condições · Estruturas de participação",
+   "cor": "#8a6d3b"
+  },
+  "EQ": {
+   "nome": "Condições · Equidade",
+   "cor": "#2e8fa8"
+  }
+ },
+ "DIM_E": {
+  "A1": {
+   "nome": "A1. Estabilidade e contenção da equipa",
+   "cor": "#c8553d"
+  },
+  "A2": {
+   "nome": "A2. Capacidade para promover a participação",
+   "cor": "#6b5ba7"
+  },
+  "A3": {
+   "nome": "A3. Vínculo e confiança",
+   "cor": "#2e7fa8"
+  },
+  "A4": {
+   "nome": "A4. Reflexividade e uso da informação",
+   "cor": "#8a6d3b"
+  },
+  "BD1": {
+   "nome": "B. Práticas de resposta · D1 consideração",
+   "cor": "#2e7fa8"
+  },
+  "BD2F": {
+   "nome": "B. Práticas de resposta · D2 resposta fundamentada",
+   "cor": "#2f9a6e"
+  },
+  "BD2D": {
+   "nome": "B. Práticas de resposta · D2 devolução",
+   "cor": "#2f9a6e"
+  },
+  "BD3": {
+   "nome": "B. Práticas de resposta · D3 incorporação e seguimento",
+   "cor": "#d9952b"
+  },
+  "BRA": {
+   "nome": "B. Práticas de resposta · registo e alcance",
+   "cor": "#2e7fa8"
+  },
+  "C": {
+   "nome": "C. Circuito acima do projeto",
+   "cor": "#2f9a6e"
+  }
+ },
+ "DIM_C": {
+  "PJ": {
+   "nome": "Participação jovem",
+   "cor": "#c8553d"
+  },
+  "DI": {
+   "nome": "Distribuição da influência no consórcio",
+   "cor": "#6b5ba7"
+  },
+  "RM": {
+   "nome": "Registo, monitorização e aprendizagem",
+   "cor": "#2e7fa8"
+  }
+ },
+ "ERPJ_NUCLEO": [
+  {
+   "id": "J1",
+   "dim": "CP",
+   "txt": "No projeto tenho oportunidades para dar a minha opinião sobre as atividades.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 17, adaptado",
+   "tipo": "pre",
+   "base": "Lundy (2007), espaço e voz; Rappaport (1987)",
+   "nota": "Par com J2",
+   "orig": ""
+  },
+  {
+   "id": "J2",
+   "dim": "CP",
+   "txt": "É-te pedida opinião sobre as atividades e o plano do projeto?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R1.1, adaptado",
+   "tipo": "resp",
+   "base": "Lundy (2007), espaço",
+   "nota": "Par com J1. Formato de frequência",
+   "orig": ""
+  },
+  {
+   "id": "J3",
+   "dim": "CP",
+   "txt": "Sei a quem posso dirigir uma ideia ou uma proposta no projeto.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 16, adaptado",
+   "tipo": "pre",
+   "base": "Lundy (2007), audiência; Lipsky (2010)",
+   "nota": "Par com J4",
+   "orig": ""
+  },
+  {
+   "id": "J4",
+   "dim": "CP",
+   "txt": "Sabes como apresentar uma sugestão, uma preocupação ou uma queixa sobre o projeto?",
+   "fmt": "simnao",
+   "ori": "RESPONSIVE R5.3 e R7.1, fundidos",
+   "tipo": "resp",
+   "base": "Lundy (2007), audiência",
+   "nota": "Par com J3. Sim / Não",
+   "orig": ""
+  },
+  {
+   "id": "J5",
+   "dim": "CP",
+   "txt": "Na assembleia de jovens, ou noutro espaço do projeto, posso falar sem receio.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Lundy (2007), espaço seguro; McMillan e Chavis (1986)",
+   "nota": "Par com A4 (formulação inversa)",
+   "orig": ""
+  },
+  {
+   "id": "J6",
+   "dim": "CP",
+   "txt": "O projeto tem espaços ou momentos em que os jovens podem dizer livremente o que pensam?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R5.1, adaptado",
+   "tipo": "resp",
+   "base": "Lundy (2007), espaço",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "J7",
+   "dim": "CP",
+   "txt": "Nas reuniões ou conversas com a equipa, tens tempo suficiente para dizer o que pensas?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R2.3, adaptado",
+   "tipo": "resp",
+   "base": "Lundy (2007), voz",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "J8",
+   "dim": "D1",
+   "txt": "Sinto que a minha opinião é levada a sério.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 18",
+   "tipo": "pre",
+   "base": "Lundy (2007), influência; Hofstra e Edelenbos (2026)",
+   "nota": "Par com J10",
+   "orig": ""
+  },
+  {
+   "id": "J9",
+   "dim": "D1",
+   "txt": "As propostas dos jovens são tidas em conta quando o projeto decide alguma coisa.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 19, adaptado",
+   "tipo": "pre",
+   "base": "Shier (2001); Hart (1992)",
+   "nota": "Par com J10",
+   "orig": ""
+  },
+  {
+   "id": "J10",
+   "dim": "D1",
+   "txt": "Quando o projeto toma decisões que te afetam, as tuas opiniões e preferências são tidas em conta?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R1.3, adaptado",
+   "tipo": "resp",
+   "base": "Lundy (2007); Hofstra e Edelenbos (2026), consideração",
+   "nota": "Par com J8 e J9.",
+   "orig": "Quando são tomadas decisões que o/a afetam, as suas escolhas e preferências são tidas em conta pelo serviço?"
+  },
+  {
+   "id": "J11",
+   "dim": "D1",
+   "txt": "Quando damos uma ideia, a equipa discute-a connosco.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026), consideração; Zeldin et al. (2014)",
+   "nota": "Espelho B1",
+   "orig": ""
+  },
+  {
+   "id": "J12",
+   "dim": "D1",
+   "txt": "As tuas ideias e comentários são tidos em conta tal como os disseste, sem serem alterados pela equipa?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R2.4, adaptado",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026); Lundy (2007), voz",
+   "nota": "Espelho E2.",
+   "orig": "Os seus comentários e feedback são tidos em conta pelos técnicos sem serem reinterpretados ou alterados, durante ou após a entrevista/reuniões?"
+  },
+  {
+   "id": "J13",
+   "dim": "D2F",
+   "txt": "A resposta às nossas propostas chega num tempo razoável.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Rasell et al. (2024)",
+   "nota": "Par com J14",
+   "orig": ""
+  },
+  {
+   "id": "J14",
+   "dim": "D2F",
+   "txt": "Quando fazes um pedido ou uma proposta, recebes uma resposta a tempo?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R2.5, adaptado e simplificado",
+   "tipo": "resp",
+   "base": "Rasell et al. (2024); Hofstra e Edelenbos (2026)",
+   "nota": "Par com J13. Espelho E3.",
+   "orig": "Quando faz um pedido, recebe uma resposta clara, fácil de compreender e atempada?"
+  },
+  {
+   "id": "J15",
+   "dim": "D2F",
+   "txt": "Quando uma proposta não é aceite, explicam-nos porquê.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026), resposta fundamentada; Comité dos Direitos da Criança (2009)",
+   "nota": "Par com J16. Espelho B3",
+   "orig": ""
+  },
+  {
+   "id": "J16",
+   "dim": "D2F",
+   "txt": "As decisões que te afetam são explicadas com as razões que as justificam?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R6.2, adaptado e simplificado",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026), resposta fundamentada",
+   "nota": "Par com J15. Espelho E4.",
+   "orig": "As potenciais consequências das decisões que o/a afetam são explicadas de forma clara, juntamente com os motivos subjacentes?"
+  },
+  {
+   "id": "J17",
+   "dim": "D2F",
+   "txt": "Quando uma proposta dos jovens não pode ser aceite, a equipa procura uma alternativa?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R4.4, adaptado",
+   "tipo": "resp",
+   "base": "Rasell et al. (2024); Shier (2001)",
+   "nota": "Espelho E5.",
+   "orig": "Se recusar os cuidados, ou se o serviço não puder prestar apoio, é-lhe oferecida uma alternativa (como outro serviço ou apoio adaptado)?"
+  },
+  {
+   "id": "J18",
+   "dim": "D2F",
+   "txt": "Quando tu ou outros jovens fizeram uma queixa ou crítica ao projeto, receberam uma resposta fundamentada?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R7.4, adaptado; filtro R7.3",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026); Comité dos Direitos da Criança (2009)",
+   "nota": "Espelho E6.",
+   "orig": "Quando apresentou (ou outros que conheça apresentaram) uma reclamação ou queixa, recebeu uma resposta fundamentada?"
+  },
+  {
+   "id": "J19",
+   "dim": "D2D",
+   "txt": "Quando faço uma proposta, acabo por saber o que aconteceu com ela.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Comité dos Direitos da Criança (2009), retorno; Lundy (2007)",
+   "nota": "Par com J20. Espelho B2",
+   "orig": ""
+  },
+  {
+   "id": "J20",
+   "dim": "D2D",
+   "txt": "Ficas a saber se a tua participação teve impacto real nas decisões do projeto?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R5.5, mantido com ajuste",
+   "tipo": "resp",
+   "base": "Comité dos Direitos da Criança (2009); Lundy (2007)",
+   "nota": "Par com J19. Espelho E7.",
+   "orig": "Recebe feedback sobre se a sua participação tem um impacto real nas decisões tomadas no âmbito do serviço?"
+  },
+  {
+   "id": "J21",
+   "dim": "D2D",
+   "txt": "Quando uma decisão não depende só da equipa, dizem-vos quem decidiu e porquê?",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hooghe e Marks (2003); Hofstra e Edelenbos (2026)",
+   "nota": "Espelho E8. Lacuna a confirmar",
+   "orig": ""
+  },
+  {
+   "id": "J22",
+   "dim": "D2D",
+   "txt": "És informado quando uma decisão sobre uma proposta dos jovens demora ou muda?",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Comité dos Direitos da Criança (2009); Rasell et al. (2024) [confirmar na fonte]",
+   "nota": "Espelho E10. Lacuna a confirmar",
+   "orig": ""
+  },
+  {
+   "id": "J23",
+   "dim": "D3M",
+   "txt": "Já vi mudanças no projeto que nasceram de propostas dos jovens.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026), incorporação; Rasell et al. (2024)",
+   "nota": "Par com J24. Espelho B4",
+   "orig": ""
+  },
+  {
+   "id": "J24",
+   "dim": "D3M",
+   "txt": "Depois de partilhares ideias ou sugestões, vês melhorias no projeto?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R8.3, mantido com ajuste",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026), incorporação",
+   "nota": "Par com J23. Espelho E12.",
+   "orig": "Após partilhar as suas reflexões ou sugestões, observa melhorias no apoio ou na forma como o serviço funciona?"
+  },
+  {
+   "id": "J25",
+   "dim": "D3M",
+   "txt": "Quando pedes para mudar alguma coisa no projeto, como horários, atividades ou regras, a equipa mostra-se disponível para o fazer?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R5.2, adaptado",
+   "tipo": "resp",
+   "base": "Rasell et al. (2024); Hofstra e Edelenbos (2026)",
+   "nota": "Espelho E11.",
+   "orig": "Se solicitar a alteração de algo no seu apoio ou intervenção (como o horário, frequência ou métodos), considera que o serviço estaria aberto a efetuar essa alteração?"
+  },
+  {
+   "id": "J26",
+   "dim": "D3M",
+   "txt": "O que mudou por causa das nossas propostas resolveu o que pedíamos.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026); RESPONSIVE (s.d.-a) [confirmar na fonte]",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "J27",
+   "dim": "D3M",
+   "txt": "As nossas propostas mudam coisas importantes, e não só pormenores.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Shier (2001); Taft e Gordon (2013); Flodgren et al. (2025)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "J28",
+   "dim": "D3S",
+   "txt": "Quando se decide avançar com uma proposta dos jovens, a equipa cumpre o que foi combinado?",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026); Wandersman et al. (2000)",
+   "nota": "Espelho E9. Lacuna a confirmar",
+   "orig": ""
+  },
+  {
+   "id": "J29",
+   "dim": "AL",
+   "txt": "O que os jovens dizem no projeto chega a quem decide no Programa Escolhas.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hooghe e Marks (2003); Weiss (1979)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "J30",
+   "dim": "AL",
+   "txt": "Já soubemos de uma decisão do Programa Escolhas que teve em conta o que os jovens disseram.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Comité dos Direitos da Criança (2009); Weiss (1979)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "J31",
+   "dim": "AL",
+   "txt": "Quando um pedido não pode ser resolvido no projeto, a equipa leva-o a outros níveis do Programa.",
+   "fmt": "conc",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hooghe e Marks (2003); Lipsky (2010), mediação",
+   "nota": "Espelho B5",
+   "orig": ""
+  }
+ ],
+ "ERPJ_CPCJ": [
+  {
+   "id": "M1",
+   "dim": "SE",
+   "txt": "Sinto-me seguro/a neste projeto.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 1",
+   "tipo": "pre",
+   "base": "McMillan e Chavis (1986); Winnicott (1965)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "M2",
+   "dim": "SE",
+   "txt": "Neste projeto posso ser quem sou.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 2",
+   "tipo": "pre",
+   "base": "McMillan e Chavis (1986); Winnicott (1965)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "M3",
+   "dim": "SE",
+   "txt": "Neste projeto sinto que sou tratado/a com respeito.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 3",
+   "tipo": "pre",
+   "base": "McMillan e Chavis (1986)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "M4",
+   "dim": "SE",
+   "txt": "Quando estou neste projeto, sinto-me tranquilo/a.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 4",
+   "tipo": "pre",
+   "base": "McMillan e Chavis (1986); Winnicott (1965)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "M5",
+   "dim": "CT",
+   "txt": "Há pelo menos um adulto/técnico neste projeto em quem confio.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 9",
+   "tipo": "pre",
+   "base": "Pianta (1999); Zeldin et al. (2014)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "M6",
+   "dim": "CT",
+   "txt": "Quando tenho um problema, sei que posso falar com alguém da equipa.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 10",
+   "tipo": "pre",
+   "base": "Pianta (1999)",
+   "nota": "Espelho da ECPCR-E, item 7",
+   "orig": ""
+  },
+  {
+   "id": "M7",
+   "dim": "CT",
+   "txt": "Os técnicos escutam-me com atenção.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 11",
+   "tipo": "pre",
+   "base": "Pianta (1999); Lundy (2007), audiência",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "M8",
+   "dim": "CT",
+   "txt": "Os técnicos procuram compreender o que se passa comigo.",
+   "fmt": "conc",
+   "ori": "ECPC-J, item 12",
+   "tipo": "pre",
+   "base": "Pianta (1999)",
+   "nota": "",
+   "orig": ""
+  }
+ ],
+ "ERPJ_COND": [
+  {
+   "id": "A2",
+   "dim": "AJ",
+   "txt": "As atividades em que participas podem ser ajustadas em conjunto com a equipa?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R1.2",
+   "tipo": "resp",
+   "base": "Shier (2001)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "A4",
+   "dim": "SF",
+   "txt": "Já hesitaste em fazer um comentário ou uma crítica por receio de consequências negativas para ti?",
+   "fmt": "a4",
+   "ori": "RESPONSIVE R3.3, recodificado",
+   "tipo": "resp",
+   "base": "Lundy (2007), espaço seguro; Winnicott (1965)",
+   "nota": "Par com J5",
+   "orig": ""
+  },
+  {
+   "id": "A5",
+   "dim": "SF",
+   "txt": "Sentes-te protegido de consequências negativas depois de fazeres uma crítica ou queixa?",
+   "fmt": "a5",
+   "ori": "RESPONSIVE R7.5",
+   "tipo": "resp",
+   "base": "Lundy (2007); Comité dos Direitos da Criança (2009)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "A10",
+   "dim": "AQ",
+   "txt": "É fácil falar com a coordenação do projeto ou com quem decide?",
+   "fmt": "a10",
+   "ori": "RESPONSIVE R8.2",
+   "tipo": "resp",
+   "base": "Lundy (2007), audiência; Lipsky (2010)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "A8",
+   "dim": "EP",
+   "txt": "Já participaste numa assembleia de jovens ou noutro espaço de decisão do projeto?",
+   "fmt": "simnao",
+   "ori": "RESPONSIVE R5.4",
+   "tipo": "resp",
+   "base": "Hart (1992); Shier (2001)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "A9",
+   "dim": "EP",
+   "txt": "Tens oportunidade de participar na definição das regras do projeto?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R6.3",
+   "tipo": "resp",
+   "base": "Shier (2001); Rappaport (1987)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "A12",
+   "dim": "EP",
+   "txt": "Tens oportunidade de ler, corrigir ou aprovar as atas das assembleias de jovens em que participas?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R6.5",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "A11",
+   "dim": "EQ",
+   "txt": "No projeto, és tratado de forma justa e sem preconceitos, seja qual for o teu género, a tua origem, cultura ou língua?",
+   "fmt": "freq",
+   "ori": "RESPONSIVE R4.3",
+   "tipo": "resp",
+   "base": "Comité dos Direitos da Criança (2009); Heckmann (2005)",
+   "nota": "",
+   "orig": ""
+  }
+ ],
+ "ECPCRE": [
+  {
+   "id": "EA1",
+   "dim": "A1",
+   "txt": "Os elementos da equipa sentem que podem pedir apoio uns aos outros quando enfrentam situações complexas.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 11",
+   "tipo": "pre",
+   "base": "Bion (1962); Obholzer e Roberts (1994)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA2",
+   "dim": "A1",
+   "txt": "A coordenação do projeto contribui para a estabilidade e clareza da intervenção.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 12",
+   "tipo": "pre",
+   "base": "Obholzer e Roberts (1994)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA3",
+   "dim": "A1",
+   "txt": "A equipa tem tido estabilidade suficiente para manter a relação com os jovens.",
+   "fmt": "concA",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Rasell et al. (2024), contexto organizacional; Pianta (1999)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA4",
+   "dim": "A2",
+   "txt": "O projeto cria oportunidades para que os jovens expressem opiniões, necessidades e propostas.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 18",
+   "tipo": "pre",
+   "base": "Rappaport (1987); Lundy (2007)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA5",
+   "dim": "A2",
+   "txt": "A participação dos jovens no projeto vai além da mera presença em atividades.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 20",
+   "tipo": "pre",
+   "base": "Rappaport (1987); Hart (1992)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA6",
+   "dim": "A2",
+   "txt": "A equipa dispõe de formação e de ferramentas para dinamizar processos participativos com jovens.",
+   "fmt": "concA",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Shier (2001), oportunidades e recursos; Rasell et al. (2024)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA7",
+   "dim": "A3",
+   "txt": "Os jovens sabem que podem procurar a equipa quando enfrentam dificuldades.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 2",
+   "tipo": "pre",
+   "base": "Winnicott (1965); Pianta (1999)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA8",
+   "dim": "A3",
+   "txt": "A equipa procura criar um ambiente onde os jovens se sintam respeitados e valorizados.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 4",
+   "tipo": "pre",
+   "base": "Winnicott (1965); Zeldin et al. (2014)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA9",
+   "dim": "A4",
+   "txt": "A equipa utiliza informação recolhida no projeto para melhorar a intervenção.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 29",
+   "tipo": "pre",
+   "base": "Argyris e Schön (1978)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "EA10",
+   "dim": "A4",
+   "txt": "A equipa está disponível para aprender com os jovens, famílias e parceiros.",
+   "fmt": "concA",
+   "ori": "ECPC-T, item 31",
+   "tipo": "pre",
+   "base": "Argyris e Schön (1978); Zeldin et al. (2014)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "B1",
+   "dim": "BD1",
+   "txt": "Discutimos com os jovens as ideias que apresentam.",
+   "fmt": "freqE",
+   "ori": "Novo (v2); espelho de J11",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026), consideração",
+   "nota": "Par com E1",
+   "orig": ""
+  },
+  {
+   "id": "E1",
+   "dim": "BD1",
+   "txt": "Quando o projeto toma decisões que afetam os jovens, as opiniões e preferências dos jovens são tidas em conta?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S1.3, adaptado; espelho de J10",
+   "tipo": "resp",
+   "base": "Lundy (2007); Hofstra e Edelenbos (2026)",
+   "nota": "Par com B1. No original, escala de 0 a 10",
+   "orig": ""
+  },
+  {
+   "id": "E2",
+   "dim": "BD1",
+   "txt": "A equipa assegura que as ideias e os comentários dos jovens são considerados tal como foram expressos?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S2.4, adaptado; espelho de J12",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "E3",
+   "dim": "BD2F",
+   "txt": "A equipa responde a tempo aos pedidos e às propostas dos jovens?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S2.5, adaptado; espelho de J14",
+   "tipo": "resp",
+   "base": "Rasell et al. (2024)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "B3",
+   "dim": "BD2F",
+   "txt": "Quando uma proposta não é aceite, explicamos aos jovens porquê.",
+   "fmt": "freqE",
+   "ori": "Novo (v2); espelho de J15",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026), resposta fundamentada",
+   "nota": "Par com E4",
+   "orig": ""
+  },
+  {
+   "id": "E4",
+   "dim": "BD2F",
+   "txt": "As decisões que afetam os jovens são-lhes explicadas com as razões que as justificam?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S6.2, adaptado; espelho de J16",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026), resposta fundamentada",
+   "nota": "Par com B3",
+   "orig": ""
+  },
+  {
+   "id": "E5",
+   "dim": "BD2F",
+   "txt": "Quando uma proposta dos jovens não pode ser aceite, a equipa procura uma alternativa?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S4.4, adaptado; espelho de J17",
+   "tipo": "resp",
+   "base": "Rasell et al. (2024); Shier (2001)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "E6",
+   "dim": "BD2F",
+   "txt": "A equipa dá resposta fundamentada às queixas e críticas dos jovens?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S7.4, adaptado; espelho de J18",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "B2",
+   "dim": "BD2D",
+   "txt": "Os jovens ficam a saber o que aconteceu às propostas que fizeram.",
+   "fmt": "freqE",
+   "ori": "Novo (v2); espelho de J19",
+   "tipo": "novo",
+   "base": "Comité dos Direitos da Criança (2009); Lundy (2007)",
+   "nota": "Par com E7",
+   "orig": ""
+  },
+  {
+   "id": "E7",
+   "dim": "BD2D",
+   "txt": "Os jovens são informados quando os seus contributos levam a alterações no projeto?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S5.5, adaptado; espelho parcial de J20",
+   "tipo": "resp",
+   "base": "Comité dos Direitos da Criança (2009)",
+   "nota": "Par com B2",
+   "orig": ""
+  },
+  {
+   "id": "E8",
+   "dim": "BD2D",
+   "txt": "Quando uma decisão não depende só da equipa, os jovens são informados de quem decidiu e porquê?",
+   "fmt": "freqE",
+   "ori": "Novo; espelho de J21",
+   "tipo": "novo",
+   "base": "Hooghe e Marks (2003)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "E10",
+   "dim": "BD2D",
+   "txt": "Os jovens são informados quando uma decisão sobre as suas propostas demora ou muda?",
+   "fmt": "freqE",
+   "ori": "Novo; espelho de J22",
+   "tipo": "novo",
+   "base": "Comité dos Direitos da Criança (2009)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "B4",
+   "dim": "BD3",
+   "txt": "Houve mudanças no projeto que nasceram de propostas dos jovens.",
+   "fmt": "freqE",
+   "ori": "Novo (v2); espelho de J23",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026), incorporação; Rasell et al. (2024)",
+   "nota": "Par com E12",
+   "orig": ""
+  },
+  {
+   "id": "E12",
+   "dim": "BD3",
+   "txt": "O projeto faz alterações com base em sugestões ou contributos dos jovens?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S5.3, adaptado; espelho de J24",
+   "tipo": "resp",
+   "base": "Hofstra e Edelenbos (2026), incorporação",
+   "nota": "Par com B4",
+   "orig": ""
+  },
+  {
+   "id": "E11",
+   "dim": "BD3",
+   "txt": "Quando os jovens pedem para mudar alguma coisa no projeto, a equipa consegue responder favoravelmente?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S5.2, adaptado; espelho de J25",
+   "tipo": "resp",
+   "base": "Rasell et al. (2024)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "E9",
+   "dim": "BD3",
+   "txt": "Quando se decide avançar com uma proposta dos jovens, a equipa cumpre o que foi combinado?",
+   "fmt": "freqE",
+   "ori": "Novo; espelho de J28",
+   "tipo": "novo",
+   "base": "Wandersman et al. (2000)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "B6",
+   "dim": "BRA",
+   "txt": "Registamos as propostas dos jovens e o seguimento que tiveram.",
+   "fmt": "freqE",
+   "ori": "Novo (v2), rasto do contributo",
+   "tipo": "novo",
+   "base": "Wandersman et al. (2000); Hofstra e Edelenbos (2026)",
+   "nota": "Par com E13",
+   "orig": ""
+  },
+  {
+   "id": "E13",
+   "dim": "BRA",
+   "txt": "A equipa mantém um registo das propostas dos jovens e acompanha o que acontece a cada uma?",
+   "fmt": "freqE",
+   "ori": "RESPONSIVE S5.4, adaptado; sem espelho",
+   "tipo": "resp",
+   "base": "Wandersman et al. (2000); Hofstra e Edelenbos (2026)",
+   "nota": "Par com B6",
+   "orig": ""
+  },
+  {
+   "id": "B5",
+   "dim": "BRA",
+   "txt": "Quando um pedido ultrapassa o que o projeto pode decidir, encaminhamo-lo para a equipa técnica do Programa.",
+   "fmt": "freqE",
+   "ori": "Novo (v2); espelho de J31",
+   "tipo": "novo",
+   "base": "Lipsky (2010), mediação; Hooghe e Marks (2003)",
+   "nota": "Na v3, E14",
+   "orig": ""
+  },
+  {
+   "id": "C1",
+   "dim": "C",
+   "txt": "Quando encaminhamos propostas dos jovens para o Programa, recebemos resposta.",
+   "fmt": "freqE",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hooghe e Marks (2003); Hofstra e Edelenbos (2026)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C2",
+   "dim": "C",
+   "txt": "Os relatórios de autoavaliação, com a avaliação feita pelos jovens nas assembleias, têm seguimento por parte da equipa técnica do Programa.",
+   "fmt": "freqE",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Weiss (1979); Wandersman et al. (2000)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C3",
+   "dim": "C",
+   "txt": "Conhecemos decisões do Programa que tiveram em conta contributos dos jovens.",
+   "fmt": "freqE",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Weiss (1979); Comité dos Direitos da Criança (2009)",
+   "nota": "",
+   "orig": ""
+  }
+ ],
+ "ECPCRC": [
+  {
+   "id": "C01",
+   "dim": "PJ",
+   "txt": "O projeto tem assembleia de jovens ou estrutura equivalente de participação.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 9",
+   "tipo": "pre",
+   "base": "Hart (1992); Rappaport (1987)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C02",
+   "dim": "PJ",
+   "txt": "Os jovens são consultados na definição de atividades.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 10",
+   "tipo": "pre",
+   "base": "Hart (1992); Shier (2001)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C03",
+   "dim": "PJ",
+   "txt": "Existem mecanismos para recolher sugestões, críticas ou propostas dos jovens.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 11",
+   "tipo": "pre",
+   "base": "Rappaport (1987); Lundy (2007)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C04",
+   "dim": "PJ",
+   "txt": "A participação jovem influencia decisões concretas do projeto.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 12",
+   "tipo": "pre",
+   "base": "Rappaport (1987); Shier (2001)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C05",
+   "dim": "DI",
+   "txt": "As decisões sobre o projeto são discutidas com todas as entidades do consórcio.",
+   "fmt": "cec",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Goodman et al. (1998); Chaskin (2001)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C06",
+   "dim": "DI",
+   "txt": "Os parceiros, além da entidade promotora, participam nas decisões relevantes.",
+   "fmt": "cec",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Laverack (2001); Goodman et al. (1998)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C07",
+   "dim": "DI",
+   "txt": "Os contributos dos jovens são apresentados e discutidos nas reuniões de consórcio.",
+   "fmt": "cec",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Collins et al. (2016); Hofstra e Edelenbos (2026)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C08",
+   "dim": "DI",
+   "txt": "O consórcio dá resposta formal às propostas dos jovens que lhe chegam.",
+   "fmt": "cec",
+   "ori": "Novo",
+   "tipo": "novo",
+   "base": "Hofstra e Edelenbos (2026); Comité dos Direitos da Criança (2009)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C09",
+   "dim": "RM",
+   "txt": "Existe registo das propostas dos jovens, das decisões tomadas e da resposta dada.",
+   "fmt": "cec",
+   "ori": "Novo (rasto do contributo)",
+   "tipo": "novo",
+   "base": "Wandersman et al. (2000); Hofstra e Edelenbos (2026)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C10",
+   "dim": "RM",
+   "txt": "Os dados recolhidos são utilizados para melhorar a intervenção.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 38",
+   "tipo": "pre",
+   "base": "Rossi et al. (2019)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C11",
+   "dim": "RM",
+   "txt": "O projeto revê objetivos e práticas à luz dos resultados obtidos.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 39",
+   "tipo": "pre",
+   "base": "Rossi et al. (2019); Argyris e Schön (1978)",
+   "nota": "",
+   "orig": ""
+  },
+  {
+   "id": "C12",
+   "dim": "RM",
+   "txt": "O consórcio discute as recomendações de avaliação e define planos de melhoria.",
+   "fmt": "cec",
+   "ori": "CEC-P, item 40, adaptado",
+   "tipo": "pre",
+   "base": "Rossi et al. (2019); Weiss (1979)",
+   "nota": "",
+   "orig": ""
+  }
+ ],
+ "DISCREPANCIA": [
+  {
+   "id": "D1",
+   "nome": "D1. Consideração",
+   "equipa": [
+    "B1",
+    "E1",
+    "E2"
+   ],
+   "jovens": [
+    "J11",
+    "J10",
+    "J12"
+   ]
+  },
+  {
+   "id": "D2",
+   "nome": "D2. Resposta fundamentada (com devolução)",
+   "equipa": [
+    "E3",
+    "E4",
+    "E5",
+    "E6",
+    "B3",
+    "B2",
+    "E7",
+    "E8",
+    "E10"
+   ],
+   "jovens": [
+    "J14",
+    "J15",
+    "J16",
+    "J17",
+    "J18",
+    "J19",
+    "J20",
+    "J21",
+    "J22"
+   ]
+  },
+  {
+   "id": "D2F",
+   "nome": "  · fundamentação",
+   "sub": true,
+   "equipa": [
+    "E3",
+    "B3",
+    "E4",
+    "E5",
+    "E6"
+   ],
+   "jovens": [
+    "J14",
+    "J15",
+    "J16",
+    "J17",
+    "J18"
+   ]
+  },
+  {
+   "id": "D2D",
+   "nome": "  · devolução",
+   "sub": true,
+   "equipa": [
+    "B2",
+    "E7",
+    "E8",
+    "E10"
+   ],
+   "jovens": [
+    "J19",
+    "J20",
+    "J21",
+    "J22"
+   ]
+  },
+  {
+   "id": "D3",
+   "nome": "D3. Incorporação (com seguimento)",
+   "equipa": [
+    "B4",
+    "E11",
+    "E12",
+    "E9"
+   ],
+   "jovens": [
+    "J23",
+    "J25",
+    "J24",
+    "J28"
+   ]
+  },
+  {
+   "id": "D3M",
+   "nome": "  · mudança",
+   "sub": true,
+   "equipa": [
+    "B4",
+    "E11",
+    "E12"
+   ],
+   "jovens": [
+    "J23",
+    "J25",
+    "J24"
+   ]
+  },
+  {
+   "id": "D3S",
+   "nome": "  · seguimento",
+   "sub": true,
+   "equipa": [
+    "E9"
+   ],
+   "jovens": [
+    "J28"
+   ]
+  },
+  {
+   "id": "AL",
+   "nome": "Alcance",
+   "equipa": [
+    "B5"
+   ],
+   "jovens": [
+    "J31"
+   ]
+  }
+ ],
+ "FICHA": [
+  {
+   "s": "A",
+   "nome": "Identificação",
+   "sub": "Rasto",
+   "base": "Wandersman et al. (2000)",
+   "campos": [
+    {
+     "id": "n_registo",
+     "l": "N.º do registo",
+     "t": "text"
+    },
+    {
+     "id": "projeto",
+     "l": "Projeto",
+     "t": "projeto"
+    },
+    {
+     "id": "data_contributo",
+     "l": "Data do contributo",
+     "t": "date"
+    },
+    {
+     "id": "registado_por",
+     "l": "Registado por (função)",
+     "t": "text"
+    }
+   ]
+  },
+  {
+   "s": "B",
+   "nome": "Contributo",
+   "sub": "Espaço e voz",
+   "base": "Lundy (2007)",
+   "campos": [
+    {
+     "id": "proposta",
+     "l": "O que foi proposto, em palavras próximas das dos jovens",
+     "t": "area"
+    },
+    {
+     "id": "origem",
+     "l": "Origem",
+     "t": "sel",
+     "op": [
+      "assembleia",
+      "atividade",
+      "conversa informal",
+      "caixa de sugestões ou inquérito",
+      "outra"
+     ]
+    },
+    {
+     "id": "proposto_por",
+     "l": "Proposto por",
+     "t": "sel",
+     "op": [
+      "grupo",
+      "individual"
+     ]
+    },
+    {
+     "id": "n_jovens",
+     "l": "N.º aproximado de jovens",
+     "t": "num"
+    }
+   ]
+  },
+  {
+   "s": "C",
+   "nome": "Momento e modalidade",
+   "sub": "Nível de participação",
+   "base": "Shier (2001); Hart (1992)",
+   "campos": [
+    {
+     "id": "momento",
+     "l": "Momento em que entrou",
+     "t": "sel",
+     "op": [
+      "opções abertas",
+      "em discussão",
+      "decisão já tomada"
+     ]
+    },
+    {
+     "id": "modalidade",
+     "l": "Modalidade",
+     "t": "sel",
+     "op": [
+      "informação",
+      "consulta",
+      "definição do problema",
+      "construção de alternativas",
+      "decisão partilhada"
+     ]
+    }
+   ]
+  },
+  {
+   "s": "D",
+   "nome": "Percurso e autoridade",
+   "sub": "Alcance",
+   "base": "Hooghe e Marks (2003); Lipsky (2010)",
+   "campos": [
+    {
+     "id": "autoridade",
+     "l": "Quem tem autoridade para decidir",
+     "t": "sel",
+     "op": [
+      "equipa",
+      "consórcio",
+      "nível central do Programa",
+      "entidade externa"
+     ]
+    },
+    {
+     "id": "encaminhado_para",
+     "l": "Encaminhado para",
+     "t": "text"
+    },
+    {
+     "id": "data_encaminhamento",
+     "l": "Data do encaminhamento",
+     "t": "date"
+    },
+    {
+     "id": "data_resposta_recebida",
+     "l": "Resposta recebida em",
+     "t": "date"
+    }
+   ]
+  },
+  {
+   "s": "E",
+   "nome": "Consideração e decisão",
+   "sub": "Consideração e resposta fundamentada",
+   "base": "Hofstra e Edelenbos (2026)",
+   "campos": [
+    {
+     "id": "opcoes_discutidas",
+     "l": "Opções discutidas",
+     "t": "area"
+    },
+    {
+     "id": "decisao",
+     "l": "Decisão",
+     "t": "sel",
+     "op": [
+      "acolhido",
+      "modificado",
+      "recusado",
+      "interrompido",
+      "ainda sem decisão"
+     ]
+    },
+    {
+     "id": "fundamentacao",
+     "l": "Fundamentação",
+     "t": "area"
+    },
+    {
+     "id": "data_decisao",
+     "l": "Data da decisão",
+     "t": "date"
+    }
+   ]
+  },
+  {
+   "s": "F",
+   "nome": "Tipo de mudança",
+   "sub": "Incorporação",
+   "base": "Hofstra e Edelenbos (2026); Shier (2001)",
+   "campos": [
+    {
+     "id": "tipo_mudanca",
+     "l": "Tipo de mudança",
+     "t": "sel",
+     "op": [
+      "nenhuma",
+      "ajuste de atividades ou meios",
+      "revisão de objetivos ou critérios"
+     ]
+    }
+   ]
+  },
+  {
+   "s": "G",
+   "nome": "Devolução e seguimento",
+   "sub": "Devolução e seguimento",
+   "base": "Comité dos Direitos da Criança (2009); RESPONSIVE (s.d.-a), S5.5",
+   "campos": [
+    {
+     "id": "jovens_informados",
+     "l": "Jovens informados",
+     "t": "sel",
+     "op": [
+      "sim",
+      "não"
+     ]
+    },
+    {
+     "id": "data_devolucao",
+     "l": "Data da devolução",
+     "t": "date"
+    },
+    {
+     "id": "como_quem",
+     "l": "Como e por quem",
+     "t": "text"
+    },
+    {
+     "id": "compromissos",
+     "l": "Compromissos assumidos",
+     "t": "area"
+    },
+    {
+     "id": "verificacao",
+     "l": "Verificação da execução na revisão seguinte",
+     "t": "area"
+    }
+   ]
+  },
+  {
+   "s": "H",
+   "nome": "Observações",
+   "sub": "Reflexividade",
+   "base": "Argyris e Schön (1978)",
+   "campos": [
+    {
+     "id": "notas",
+     "l": "Notas da equipa",
+     "t": "area"
+    }
+   ]
+  }
+ ],
+ "GUIOES": [
+  {
+   "id": "G1",
+   "nome": "Entrevista a decisores superiores (tutela e Conselho Diretivo do IPDJ)",
+   "info": "Duração: 45 a 60 minutos. Alternativa: resposta escrita ao guião, se não houver disponibilidade para entrevista. O guião é enviado com antecedência.",
+   "blocos": [
+    {
+     "nome": "Papel na decisão",
+     "oe": "OE1, OE2",
+     "q": [
+      "Que decisões sobre o Programa Escolhas passam por si, e com que periodicidade?",
+      "Que informação costuma receber antes de decidir? De quem chega e em que formato?"
+     ]
+    },
+    {
+     "nome": "Um episódio de decisão",
+     "oe": "OE2",
+     "q": [
+      "Pense numa decisão recente sobre o Programa, por exemplo a prorrogação da 9.ª Geração ou a preparação da 10.ª. Que informação pesou mais?",
+      "Nessa decisão, houve alguma informação vinda dos jovens ou dos projetos? Em que forma lhe chegou?"
+     ]
+    },
+    {
+     "nome": "A voz dos jovens no circuito",
+     "oe": "OE3, OE4; consideração",
+     "q": [
+      "Em que momentos o que os jovens dizem nos projetos chega ao seu nível?",
+      "Os resultados das avaliações externas que ouviram jovens foram tidos em conta? Como?"
+     ]
+    },
+    {
+     "nome": "Resposta e retorno",
+     "oe": "OE4; resposta fundamentada e incorporação",
+     "q": [
+      "Quando uma decisão tem em conta contributos dos jovens, como é comunicada aos projetos? E aos jovens?",
+      "Que obstáculos vê a que essa resposta chegue aos jovens?"
+     ]
+    },
+    {
+     "nome": "Modelo de apoio à decisão",
+     "oe": "OE5",
+     "q": [
+      "Que informação sobre os jovens gostaria de ter, e em que momento do ciclo de decisão, para a poder usar?",
+      "Que formato lhe seria útil (síntese, indicadores, recomendações)?"
+     ]
+    }
+   ],
+   "fecho": "Fecho: algo que queira acrescentar; possibilidade de rever a transcrição."
+  },
+  {
+   "id": "G2",
+   "nome": "Entrevista a chefias do Programa e à equipa técnica central",
+   "info": "Participantes: Departamento de Programas de Juventude, chefias de divisão e elementos da equipa técnica central e das equipas regionais. Duração: 45 a 60 minutos.",
+   "blocos": [
+    {
+     "nome": "Funções e circuitos",
+     "oe": "OE1",
+     "q": [
+      "Que informação recebe dos projetos (AGIL, relatórios de autoavaliação, visitas, reuniões)? O que faz com ela?",
+      "Que informação sobe do seu nível para o nível seguinte? Em que formato?"
+     ]
+    },
+    {
+     "nome": "Contributos dos jovens",
+     "oe": "OE2, OE3; consideração",
+     "q": [
+      "Recorde um pedido ou uma proposta de jovens que lhe tenha chegado. Por onde chegou e o que lhe aconteceu?",
+      "As avaliações feitas pelos jovens nas assembleias, registadas nos relatórios de autoavaliação, são lidas ou consolidadas? Por quem?"
+     ]
+    },
+    {
+     "nome": "Decisão e resposta",
+     "oe": "OE4; resposta fundamentada e incorporação",
+     "q": [
+      "Que contributos dos jovens podem ser decididos no seu nível e quais têm de subir?",
+      "Quando um contributo sobe, recebe resposta? Essa resposta volta aos projetos?",
+      "Há casos em que o percurso salta níveis? Pode dar um exemplo?"
+     ]
+    },
+    {
+     "nome": "Condições",
+     "oe": "OE3",
+     "q": [
+      "Que condições das equipas e dos consórcios facilitam ou dificultam a resposta aos jovens (estabilidade, formação, tempo, relação com o consórcio)?"
+     ]
+    },
+    {
+     "nome": "Modelo",
+     "oe": "OE5",
+     "q": [
+      "Que informação consolidada sobre a voz dos jovens seria útil para o seu trabalho, e em que momento?"
+     ]
+    }
+   ],
+   "fecho": ""
+  },
+  {
+   "id": "G3",
+   "nome": "Grupo de discussão com jovens",
+   "info": "Participantes: 6 a 8 jovens dos 15 aos 24 anos, por projeto, que tenham ou não feito propostas. Duração: 60 a 75 minutos. Linguagem informal, por tu. Atividade de aquecimento com cartões.",
+   "blocos": [
+    {
+     "nome": "Espaço e voz",
+     "oe": "OE3",
+     "q": [
+      "Onde é que, no projeto, podem dizer o que pensam? A quem dizem?",
+      "Há coisas que preferem não dizer? Porquê?"
+     ]
+    },
+    {
+     "nome": "Uma ideia e o seu percurso",
+     "oe": "OE3, OE4; consideração e resposta fundamentada",
+     "q": [
+      "Lembram-se de uma ideia ou de um pedido que fizeram? O que aconteceu a seguir?",
+      "Alguém vos explicou porque foi aceite ou não? Como ficaram a saber?",
+      "Quanto tempo passou até terem resposta?"
+     ]
+    },
+    {
+     "nome": "Mudanças",
+     "oe": "OE4; incorporação",
+     "q": [
+      "Houve alguma mudança no projeto que tenha nascido de uma ideia dos jovens? Foi importante ou foi um pormenor?"
+     ]
+    },
+    {
+     "nome": "Para lá do projeto",
+     "oe": "OE4; alcance",
+     "q": [
+      "Acham que o que dizem aqui chega ao Programa Escolhas ou a quem decide? Como poderia chegar?",
+      "Se pudessem dizer uma coisa a quem decide o futuro do Programa, o que diriam?"
+     ]
+    },
+    {
+     "nome": "Resposta desejada",
+     "oe": "OE5",
+     "q": [
+      "Como gostariam de receber resposta às vossas propostas?"
+     ]
+    }
+   ],
+   "fecho": "Fase 1: na parte final, entrevista cognitiva de uma seleção de itens da ERP-J (o que entendes por esta frase? como responderias?)."
+  },
+  {
+   "id": "G4",
+   "nome": "Grupo de discussão com dinamizadores comunitários",
+   "info": "Participantes: dinamizadores comunitários de vários projetos, em grupo separado dos jovens participantes. Duração: 60 minutos. Usa os blocos do G3, com três perguntas adicionais.",
+   "blocos": [
+    {
+     "nome": "Perguntas adicionais",
+     "oe": "",
+     "q": [
+      "Que pedidos dos jovens vos chegam a vocês e não à equipa?",
+      "O que fazem com eles? Levam-nos à equipa ou à assembleia?",
+      "Sentem que têm influência nas decisões do projeto?"
+     ]
+    }
+   ],
+   "fecho": ""
+  },
+  {
+   "id": "G5",
+   "nome": "Grupo de discussão com técnicos",
+   "info": "Participantes: coordenadores, técnicos e monitores de vários projetos. Duração: 75 a 90 minutos.",
+   "blocos": [
+    {
+     "nome": "Canais e registo",
+     "oe": "OE3",
+     "q": [
+      "Por onde chegam os contributos dos jovens? Que canais funcionam melhor?",
+      "Registam as propostas e o seguimento que tiveram? Como?"
+     ]
+    },
+    {
+     "nome": "Decidir e responder",
+     "oe": "OE2, OE4",
+     "q": [
+      "O que fazem com uma proposta dos jovens? Quem decide?",
+      "Como explicam aos jovens uma proposta não aceite?",
+      "Que pedidos ultrapassam o que o projeto pode decidir? O que fazem com eles?"
+     ]
+    },
+    {
+     "nome": "Circuito acima do projeto",
+     "oe": "OE4; alcance",
+     "q": [
+      "Quando levam um pedido ao Programa, recebem resposta? Em quanto tempo?",
+      "Os relatórios de autoavaliação têm retorno da equipa técnica central?"
+     ]
+    },
+    {
+     "nome": "Condições de resposta",
+     "oe": "OE3; capacidade psicossocial comunitária de resposta",
+     "q": [
+      "O que vos ajuda a responder aos jovens? O que vos dificulta (estabilidade da equipa, formação, tempo, apoio da coordenação, consórcio)?"
+     ]
+    },
+    {
+     "nome": "Itens",
+     "oe": "fase 1",
+     "q": [
+      "Entrevista cognitiva de itens da ECPCR-E (Parte B e Parte C)."
+     ]
+    }
+   ],
+   "fecho": ""
+  },
+  {
+   "id": "G6",
+   "nome": "Entrevista ou grupo de discussão com o consórcio",
+   "info": "Participantes: entidade promotora, entidade gestora e parceiros. Duração: 60 minutos.",
+   "blocos": [
+    {
+     "nome": "Como decide o consórcio",
+     "oe": "OE1, OE2",
+     "q": [
+      "Como são tomadas as decisões sobre o projeto? Quem tem mais peso?",
+      "Os parceiros, além da entidade promotora, participam nas decisões relevantes?"
+     ]
+    },
+    {
+     "nome": "Lugar dos jovens",
+     "oe": "OE3, OE4",
+     "q": [
+      "Os contributos dos jovens chegam às reuniões de consórcio? Como?",
+      "O consórcio já decidiu algo a partir de um pedido dos jovens? Que resposta lhes foi dada?"
+     ]
+    },
+    {
+     "nome": "Registo e aprendizagem",
+     "oe": "OE3",
+     "q": [
+      "O consórcio discute os relatórios de autoavaliação e as recomendações de avaliação? Que seguimento lhes dá?"
+     ]
+    }
+   ],
+   "fecho": ""
+  },
+  {
+   "id": "G7",
+   "nome": "Fase 3: apreciação dos resultados consolidados",
+   "info": "Participantes: decisores do G1 e do G2, com uma sessão de devolução a jovens e a técnicos. Duração: 45 a 60 minutos.",
+   "blocos": [
+    {
+     "nome": "Apreciação",
+     "oe": "",
+     "q": [
+      "Apresentação dos resultados consolidados (perfil de responsividade e de capacidade por projeto e agregado).",
+      "Que leitura faz destes resultados? O que o surpreende?",
+      "Que decisão tomaria a partir deles? Em que momento do ciclo?",
+      "Que resposta daria aos jovens e aos projetos?",
+      "O modelo de apoio à decisão é útil, claro e exequível? O que mudaria?"
+     ]
+    }
+   ],
+   "fecho": ""
+  }
+ ],
+ "TEXTOS": {
+  "erpj": {
+   "instrucao": "Pensa nos últimos seis meses no projeto. As frases seguintes são sobre o que acontece às tuas opiniões, ideias e propostas. Não há respostas certas ou erradas. As tuas respostas são confidenciais e não têm consequências na tua participação.",
+   "filtro": "Nos últimos seis meses, deste alguma opinião, ideia ou proposta no projeto?",
+   "filtroMeio": "Por que meio?",
+   "meios": [
+    "conversa com um técnico ou dinamizador",
+    "assembleia de jovens",
+    "proposta em grupo",
+    "avaliação de uma atividade",
+    "outro"
+   ],
+   "consentimento": "Este questionário faz parte de um estudo de doutoramento sobre o que acontece às opiniões e propostas dos jovens nos projetos. Responder é voluntário e anónimo: não pedimos o teu nome. Podes parar a qualquer momento."
+  },
+  "ecpcre": {
+   "consentimento": "Este questionário faz parte de um estudo de doutoramento sobre a resposta dos projetos aos contributos dos jovens. A participação é voluntária e anónima.",
+   "funcoes": [
+    "coordenador/a",
+    "técnico/a",
+    "dinamizador/a comunitário/a",
+    "monitor/a"
+   ],
+   "partes": {
+    "A": "Parte A. Pensa na equipa e no projeto. Indica o teu grau de concordância.",
+    "B": "Parte B. Práticas de resposta. Com que frequência acontece?",
+    "C": "Parte C. Circuito acima do projeto. Com que frequência acontece?"
+   }
+  },
+  "ecpcrc": {
+   "consentimento": "Este questionário faz parte de um estudo de doutoramento sobre a resposta dos projetos aos contributos dos jovens. A participação é voluntária e anónima.",
+   "entidades": [
+    "entidade promotora",
+    "entidade gestora",
+    "parceiro do consórcio"
+   ],
+   "instrucao": "Para cada afirmação, indique a situação que melhor descreve o projeto."
+  }
+ }
+}

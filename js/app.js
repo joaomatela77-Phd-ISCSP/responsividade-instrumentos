@@ -211,6 +211,7 @@ const ICO = {
   ecpcrc: '<circle cx="16" cy="6.5" r="3.2"/><circle cx="6.5" cy="24" r="3.2"/><circle cx="25.5" cy="24" r="3.2"/><path d="M14.4 9.3 8 21.2M17.6 9.3 24 21.2M9.7 24h12.6"/>',
   ficha: '<rect x="7" y="5" width="18" height="23" rx="3"/><path d="M12 5V3.5h8V5M11.5 13l2.2 2.2 4.3-4.4M11.5 21h9"/>',
   guioes: '<rect x="12" y="3.5" width="8" height="14" rx="4"/><path d="M7.5 14a8.5 8.5 0 0 0 17 0M16 22.5V28M11.5 28h9"/>',
+  analise: '<path d="M4 26c4-1 6-14 12-14s8 13 12 14"/><path d="M4 28h24"/><circle cx="9" cy="8" r="1.6" fill="currentColor"/><circle cx="16" cy="5" r="1.6" fill="currentColor"/><circle cx="23" cy="9" r="1.6" fill="currentColor"/>',
   resultados: '<path d="M5 27h22"/><rect x="7" y="15" width="4" height="9" rx="1"/><rect x="14" y="9" width="4" height="15" rx="1"/><rect x="21" y="4" width="4" height="20" rx="1"/>'
 };
 const ico = (k, c) => `<span class="ico" style="--c:${c}"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg></span>`;
@@ -254,6 +255,7 @@ function vInicio() {
     <article class="card" style="--c:#d9952b">${ico('ficha', '#d9952b')}<h3>Ficha de acompanhamento</h3><p>Rasto de cada contributo dos jovens que exija decisão, da entrada à devolução.</p><div class="row"><a class="btn" href="#ficha">Abrir fichas</a><span class="meta">${n.ficha} fichas</span></div></article>
     <article class="card" style="--c:#2e7fa8">${ico('guioes', '#2e7fa8')}<h3>Guiões G1 a G7</h3><p>Entrevistas e grupos de discussão, com notas por pergunta.</p><div class="row"><a class="btn" href="#guioes">Abrir guiões</a><span class="meta">${n.guiao} sessões</span></div></article>
     <article class="card" style="--c:#16324f">${ico('resultados', '#3a6a9a')}<h3>Resultados</h3><p>Perfil por projeto e índice de discrepância entre equipa e jovens.</p><div class="row"><a class="btn" href="#resultados">Ver resultados</a></div></article>
+    <article class="card" style="--c:#8b5cb8">${ico('analise', '#8b5cb8')}<h3>Análise estatística</h3><p>Simulação, fiabilidade, AFE, AFC e ICC em Python, no browser. Para validar depois em SPSS.</p><div class="row"><a class="btn" href="#analise">Abrir análise</a></div></article>
     </section>`;
 }
 function instalarHTML() {
@@ -496,10 +498,104 @@ function desenharQR(txt) {
   const s = document.createElement('script'); s.src = 'js/vendor/qrcode.js'; s.onload = fazer; document.head.append(s);
 }
 
+/* ---------- Análise estatística em Python (Pyodide, no browser) ---------- */
+const PY_URL = LS.get('erp_pyodide', null) || 'https://cdn.jsdelivr.net/pyodide/v0.29.0/full/';
+let py = null, pyRes = null, pyMsg = '', pyOcupado = false;
+let pyOpc = { fonte: 'simulacao', matriz: 'policorica', n_fatores: '', sim: { n_jovens: 300, n_projetos: 20, icc: 0.10, r_fatores: 0.5, estrutura: '3 fatores', r_sub: 0.7, carga: 0.7, p_ns: 0.03, semente: 1 } };
+async function carregarPython(msg) {
+  if (py) return py;
+  msg('A descarregar o Python (cerca de 20 MB, só da primeira vez)…');
+  if (!self.loadPyodide) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = PY_URL + 'pyodide.js'; s.onload = ok; s.onerror = () => ko(new Error('não foi possível descarregar o Python. Verifica a ligação.')); document.head.append(s); });
+  const p = await loadPyodide({ indexURL: PY_URL });
+  msg('A preparar numpy, scipy e pandas…');
+  await p.loadPackage(['numpy', 'scipy', 'pandas']);
+  let codigo = document.getElementById('py-analise')?.textContent;
+  if (!codigo) codigo = await (await fetch('analise/analise.py')).text();
+  p.FS.writeFile('/home/pyodide/analise.py', codigo);
+  await p.runPythonAsync('import sys\nsys.path.insert(0, "/home/pyodide")\nimport analise');
+  return py = p;
+}
+const fmt3 = v => v == null ? '–' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : fmtN(v, 3)) : esc(v);
+function tabelaPy(t, opc = {}) {
+  if (!t || !t.linhas?.length) return '<p class="meta">Sem dados.</p>';
+  return `<div class="scroll"><table class="py">${opc.sem ? '' : `<thead><tr>${t.colunas.map(c => `<th>${esc(c === 'index' ? '' : c)}</th>`).join('')}</tr></thead>`}
+    <tbody>${t.linhas.map(l => `<tr>${l.map((v, i) => { const c = opc.cel ? opc.cel(v, i, l) : ''; return `<td class="${c}">${fmt3(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function vAnalise() {
+  const S = pyOpc.sim, n = dados().filter(r => r.instrumento === 'erpj').length;
+  const num = (id, l, v, st, mn, mx) => `<label>${l}<input id="${id}" type="number" step="${st}" min="${mn}" max="${mx}" value="${v}"></label>`;
+  let r = '';
+  if (pyRes?.erro) r = `<div class="aviso">${esc(pyRes.erro)}</div>`;
+  else if (pyRes) {
+    const pa = pyRes.paralela, k = Math.min(10, pa.observados.length), mx = Math.max(...pa.observados.slice(0, k), 1);
+    const afc = pyRes.afc, iA = afc.colunas.indexOf('AIC'), iB = afc.colunas.indexOf('BIC');
+    const minA = Math.min(...afc.linhas.map(l => l[iA])), minB = Math.min(...afc.linhas.map(l => l[iB]));
+    const um = Object.entries(pyRes.afc_um_item).filter(([, v]) => v.length);
+    r = `<div class="aviso"><b>Resultados exploratórios.</b> Servem para simular e verificar o circuito de análise. Os resultados da tese validam-se em SPSS, JASP ou R; a sintaxe SPSS equivalente está no fim.</div>
+    <section class="painel"><h2>Amostra</h2><p>${pyRes.n.respondentes} respondentes, ${pyRes.n.projetos} projetos, ${pyRes.n.itens} itens nas dimensões D1 a D3; ${pyRes.n['casos completos']} casos completos.</p></section>
+    <section class="painel"><h2>Fiabilidade por dimensão</h2><p class="meta">Alfa com casos completos. Ómega de um fator, sobre correlações de Pearson (comparável com o SPSS) e policóricas.</p>${tabelaPy(pyRes.fiabilidade, { cel: (v, i) => i >= 3 && typeof v === 'number' && v < 0.7 ? 'baixo' : '' })}
+    ${pyRes.fiabilidade_equipas ? `<h3>ECPCR-E</h3>${tabelaPy(pyRes.fiabilidade_equipas, { cel: (v, i) => i >= 3 && typeof v === 'number' && v < 0.7 ? 'baixo' : '' })}` : ''}</section>
+    <section class="painel"><h2>Análise paralela: ${pa.fatores_sugeridos} ${pa.fatores_sugeridos === 1 ? 'fator sugerido' : 'fatores sugeridos'}</h2><p class="meta">Valores próprios observados contra o percentil 95 de dados aleatórios. Retêm-se os fatores cuja barra escura ultrapassa a clara.</p>
+      <div class="pa">${pa.observados.slice(0, k).map((o, i) => `<div class="pa-l"><span>${i + 1}</span><div><i class="o ${o > pa.aleatorios_p95[i] ? 'ret' : ''}" style="width:${100 * o / mx}%"></i><i class="a" style="width:${100 * pa.aleatorios_p95[i] / mx}%"></i></div><small>${fmtN(o)} · ${fmtN(pa.aleatorios_p95[i])}</small></div>`).join('')}</div></section>
+    <section class="painel"><h2>AFE com ${pyRes.afe_k} fatores (eixo principal, promax)</h2><p class="meta">Cargas de padrão; a negrito as de 0,30 ou mais. h2 = comunalidade.</p>${tabelaPy(pyRes.afe, { cel: (v, i, l) => i > 0 && i < l.length - 1 && Math.abs(v) >= 0.3 ? 'forte' : i > 0 && i < l.length - 1 ? 'fraco' : '' })}
+      ${pyRes.afe_k > 1 ? `<h3>Correlações entre fatores</h3>${tabelaPy(pyRes.afe_cor)}` : ''}</section>
+    <section class="painel"><h2>AFC: 3 fatores contra 5 fatores</h2><p class="meta">Máxima verosimilhança. Valores de referência habituais: CFI e TLI ≥ 0,95, RMSEA ≤ 0,06. Entre modelos, AIC e BIC mais baixos indicam melhor equilíbrio entre ajustamento e parcimónia (a verde).</p>
+      ${tabelaPy(afc, { cel: (v, i) => (i === iA && v === minA) || (i === iB && v === minB) ? 'melhor' : '' })}
+      ${um.length ? `<p class="aviso">No modelo de 5 fatores, ${esc(um.map(([, v]) => v.join(', ')).join('; '))} tem um só item (J28): a variância residual foi fixada a zero. Para testar este fator como dimensão autónoma são precisos pelo menos dois ou três itens.</p>` : ''}
+      <details><summary>Cargas estandardizadas</summary>${Object.entries(pyRes.afc_cargas).map(([m, t]) => `<h3>${esc(m)}</h3>${tabelaPy(t)}`).join('')}</details></section>
+    <section class="painel"><h2>Variância entre projetos (ICC)</h2><p class="meta">ICC(1) da média de cada dimensão por projeto. Efeito de desenho acima de 2 sugere que a agregação e a análise devem considerar a estrutura multinível.</p>${tabelaPy(pyRes.icc)}</section>
+    ${pyRes.discrepancia ? `<section class="painel"><h2>Índice de discrepância${pyOpc.fonte === 'simulacao' ? ' (dados simulados)' : ''}</h2>${tabelaPy(pyRes.discrepancia)}</section>` : ''}
+    <section class="painel"><h2>Validar em SPSS</h2><p>${pyRes.csv_jovens ? 'Exporta os dados simulados, abre-os no SPSS e corre a sintaxe: os valores devem coincidir com os desta página (a rotação promax pode diferir na segunda casa decimal).' : 'Exporta a folha erpj em CSV e corre a sintaxe no SPSS.'}</p>
+      <div class="row">${pyRes.csv_jovens ? '<button class="btn sec" id="a_csvj">Dados simulados ERP-J (CSV)</button><button class="btn sec" id="a_csve">Dados simulados ECPCR-E (CSV)</button>' : ''}<button class="btn sec" id="a_sps">Sintaxe SPSS (.sps)</button><button class="btn sec" id="a_cps">Copiar sintaxe</button></div>
+      <details><summary>Ver sintaxe</summary><pre>${esc(pyRes.spss)}</pre></details></section>`;
+  }
+  return `<div class="titulo"><h1>Análise estatística</h1><p>Python a correr no próprio browser: os dados não saem do aparelho. Fiabilidade, análise paralela, AFE, AFC (3 contra 5 fatores), ICC e índice de discrepância, segundo o plano de validação (secção E.11).</p></div>
+    <section class="painel"><div class="campos">
+      <label>Dados<select id="a_fonte"><option value="simulacao" ${pyOpc.fonte === 'simulacao' ? 'selected' : ''}>Simulação</option><option value="dados" ${pyOpc.fonte === 'dados' ? 'selected' : ''}>Respostas recolhidas (${n} ERP-J)</option></select></label>
+      <label>Matriz de correlações<select id="a_matriz"><option value="policorica" ${pyOpc.matriz === 'policorica' ? 'selected' : ''}>Policórica (itens ordinais)</option><option value="pearson" ${pyOpc.matriz === 'pearson' ? 'selected' : ''}>Pearson (como o SPSS)</option></select></label>
+      <label>N.º de fatores na AFE<input id="a_k" type="number" min="1" max="8" placeholder="pela análise paralela" value="${esc(pyOpc.n_fatores)}"></label></div>
+      <fieldset class="sim" ${pyOpc.fonte === 'simulacao' ? '' : 'hidden'}><legend>Parâmetros da simulação</legend><div class="campos">
+      ${num('s_n', 'Jovens', S.n_jovens, 10, 20, 5000)}${num('s_p', 'Projetos', S.n_projetos, 1, 2, 200)}${num('s_icc', 'ICC entre projetos', S.icc, 0.01, 0, 0.5)}
+      ${num('s_r', 'Correlação entre fatores', S.r_fatores, 0.05, 0, 0.9)}${num('s_l', 'Carga dos itens', S.carga, 0.05, 0.3, 0.9)}${num('s_ns', 'Proporção de "não sei"', S.p_ns, 0.01, 0, 0.3)}
+      <label>Estrutura verdadeira<select id="s_e"><option ${S.estrutura === '3 fatores' ? 'selected' : ''}>3 fatores</option><option ${S.estrutura === '5 fatores' ? 'selected' : ''}>5 fatores</option></select></label>
+      ${num('s_rs', 'Correlação entre subdimensões (se 5 fatores)', S.r_sub, 0.05, 0, 0.95)}${num('s_seed', 'Semente', S.semente, 1, 1, 99999)}</div>
+      <p class="meta">A simulação gera respostas com uma estrutura conhecida, para ver se as análises a recuperam e que dimensão de amostra é precisa.</p></fieldset>
+      <div class="row"><button class="btn" id="a_ir" ${pyOcupado ? 'disabled' : ''}>Correr análise</button><span class="meta" id="a_msg">${esc(pyMsg)}</span></div></section>
+    <div id="a_res">${r}</div>`;
+}
+function ligarAnalise() {
+  const ler = () => {
+    pyOpc.fonte = $('#a_fonte').value; pyOpc.matriz = $('#a_matriz').value; pyOpc.n_fatores = $('#a_k').value;
+    const g = id => +$(id).value;
+    Object.assign(pyOpc.sim, { n_jovens: g('#s_n'), n_projetos: g('#s_p'), icc: g('#s_icc'), r_fatores: g('#s_r'), carga: g('#s_l'), p_ns: g('#s_ns'), estrutura: $('#s_e').value, r_sub: g('#s_rs'), semente: g('#s_seed') });
+  };
+  $('#a_fonte').addEventListener('change', () => { ler(); $('.sim').hidden = pyOpc.fonte !== 'simulacao'; });
+  $('#a_ir').addEventListener('click', async () => {
+    ler(); pyOcupado = true; $('#a_ir').disabled = true;
+    const msg = t => { pyMsg = t; const m = $('#a_msg'); if (m) m.textContent = t; };
+    try {
+      const p = await carregarPython(msg);
+      msg('A calcular… (as correlações policóricas podem demorar até um minuto)');
+      await new Promise(r => setTimeout(r, 60));
+      const ped = { banco: BA, fonte: pyOpc.fonte, matriz: pyOpc.matriz, n_fatores: pyOpc.n_fatores ? +pyOpc.n_fatores : null, sim: pyOpc.sim,
+        dados: pyOpc.fonte === 'dados' ? dados().filter(r => ['erpj', 'ecpcre'].includes(r.instrumento)).map(r => { const o = { ...r }; delete o._env; return o; }) : [] };
+      p.globals.set('pedido', JSON.stringify(ped));
+      const t0 = performance.now();
+      pyRes = JSON.parse(await p.runPythonAsync('analise.correr_app(pedido)'));
+      msg(pyRes.erro ? '' : `Concluído em ${fmtN((performance.now() - t0) / 1000, 1)} s.`);
+    } catch (e) { pyRes = { erro: 'Erro: ' + e.message }; msg(''); }
+    pyOcupado = false; if (location.hash === '#analise') render();
+  });
+  $('#a_csvj')?.addEventListener('click', () => descarregar(`simulacao_erpj_semente${pyOpc.sim.semente}.csv`, '\ufeff' + pyRes.csv_jovens));
+  $('#a_csve')?.addEventListener('click', () => descarregar(`simulacao_ecpcre_semente${pyOpc.sim.semente}.csv`, '\ufeff' + pyRes.csv_equipas));
+  $('#a_sps')?.addEventListener('click', () => descarregar('validacao_erpj.sps', pyRes.spss));
+  $('#a_cps')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(pyRes.spss); aviso('Sintaxe copiada.'); } catch { aviso('Não foi possível copiar.'); } });
+}
+
 /* ---------- Encaminhamento ---------- */
 const VISTAS = {
   '': [vInicio, () => { }], inicio: [vInicio, () => { }], q: [vQuestionario, ligarQuestionario], ficha: [vFicha, ligarFicha], guioes: [vGuioes, ligarGuioes],
-  resultados: [vResultados, ligarResultados], banco: [vBanco, ligarBanco], dados: [vDados, ligarDados]
+  resultados: [vResultados, ligarResultados], analise: [vAnalise, ligarAnalise], banco: [vBanco, ligarBanco], dados: [vDados, ligarDados]
 };
 function render() {
   let h = location.hash.slice(1);

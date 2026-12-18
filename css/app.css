@@ -158,3 +158,19 @@ table.disc td:first-child{text-align:left}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.ops.linha{gap:7px}.ops.linha .op b{width:40px;height:40px}}
 @media(max-width:600px){table{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Análise */
+table.py td{font-variant-numeric:tabular-nums}
+table.py td.forte{font-weight:800}table.py td.fraco{color:var(--mut)}
+table.py td.baixo{color:var(--v1);font-weight:700}
+table.py td.melhor{background:color-mix(in srgb,#2f9a6e 22%,var(--pap));font-weight:800}
+.sim{border:1px dashed var(--lin);border-radius:14px;padding:12px 16px;margin:12px 0}
+.sim legend{font-weight:700;padding:0 6px}
+.pa{display:grid;gap:6px;max-width:720px}
+.pa-l{display:grid;grid-template-columns:24px 1fr 110px;gap:10px;align-items:center;font-size:14px}
+.pa-l div{display:grid;gap:3px}
+.pa-l i{display:block;height:10px;border-radius:6px}
+.pa-l i.o{background:var(--v3)}.pa-l i.o.ret{background:#8b5cb8}.pa-l i.a{background:color-mix(in srgb,#8b5cb8 30%,var(--pap))}
+.pa-l small{color:var(--mut);font-variant-numeric:tabular-nums}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:32px}
+pre{background:var(--bg);border-radius:10px;padding:12px;font-size:13px;white-space:pre-wrap}
