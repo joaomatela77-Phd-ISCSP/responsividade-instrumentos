@@ -13,22 +13,26 @@ const uid = () => (self.crypto?.randomUUID ? crypto.randomUUID() : Date.now().to
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const fmtN = (x, d = 2) => x == null || isNaN(x) ? '–' : x.toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-let cfg = Object.assign({ url: '', chave: '', leitura: '', projetos: [], cpcj: true, inv: false }, LS.get('erp_cfg', {}));
-let fixo = Object.assign({ projeto: '', inst: '' }, LS.get('erp_fixo', {}));
+let cfg = Object.assign({ url: '', chave: '', leitura: '', projetos: [], cpcj: true, inv: false, manterAudio: true }, LS.get('erp_cfg', {}));
+let fixo = Object.assign({ projeto: '', inst: '', guiao: '', sessao: '' }, LS.get('erp_fixo', {}));
+let gp = LS.get('erp_gp', null);
 let regs = LS.get('erp_registos', []);
 let run = LS.get('erp_rascunho', null);
 let remotos = [];
 const gCfg = () => LS.set('erp_cfg', cfg), gRegs = () => LS.set('erp_registos', regs), gRun = () => run ? LS.set('erp_rascunho', run) : LS.del('erp_rascunho');
+const gGP = () => gp ? LS.set('erp_gp', gp) : LS.del('erp_gp');
 
-/* Parâmetros de ligação: ?i=instrumento&p=projeto&s=url&k=chave */
+/* Parâmetros de ligação: ?i=instrumento&p=projeto&s=url&k=chave
+   ou, para responder a um guião à distância: ?g=G1&c=código-da-sessão&p=…&s=…&k=… */
 const qp = new URLSearchParams(location.search);
 if ([...qp.keys()].length) {
   if (qp.get('s')) cfg.url = qp.get('s');
   if (qp.get('k')) cfg.chave = qp.get('k');
   if (qp.get('p')) fixo.projeto = qp.get('p');
-  if (qp.get('i')) fixo.inst = qp.get('i');
+  if (qp.get('i')) Object.assign(fixo, { inst: qp.get('i'), guiao: '', sessao: '' });
+  if (qp.get('g')) Object.assign(fixo, { inst: 'guiao', guiao: qp.get('g'), sessao: qp.get('c') || '' });
   gCfg(); LS.set('erp_fixo', fixo);
-  try { history.replaceState(null, '', location.pathname + (fixo.inst ? '#' + fixo.inst : '')); } catch { }
+  try { history.replaceState(null, '', location.pathname + (fixo.inst && fixo.inst !== 'guiao' ? '#' + fixo.inst : '')); } catch { }
 }
 
 const INST = {
@@ -52,16 +56,22 @@ function dialogo(txt, botoes) {
 function aviso(txt) { const t = $('#toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => t.classList.remove('on'), 2600); }
 
 /* ---------- Sincronização com Google Sheets (Apps Script) ---------- */
-let aEnviar = false;
+let aEnviar = false, audioPend = 0, audioProg = '';
 async function sincronizar(manual) {
+  if (manual && !regs.some(r => !r._env) && !audioPend) { aviso('Nada por enviar.'); return; }
+  await enviarRegistos(manual);
+  await enviarAudio(manual);
+}
+const plano = r => { const o = {}; for (const [k, v] of Object.entries(r)) if (k !== '_env') o[k] = v && typeof v === 'object' ? JSON.stringify(v) : v; return o; };
+async function enviarRegistos(manual) {
   const pend = regs.filter(r => !r._env);
   atualizarEstado();
-  if (!pend.length) { if (manual) aviso('Nada por enviar.'); return; }
+  if (!pend.length) return;
   if (!cfg.url) { if (manual) aviso('Falta o endereço do Google Sheets (Dados e definições).'); return; }
   if (aEnviar || !navigator.onLine) { if (manual && !navigator.onLine) aviso('Sem ligação. Os dados ficam guardados neste aparelho.'); return; }
   aEnviar = true;
   try {
-    const corpo = { chave: cfg.chave, registos: pend.map(r => { const o = { ...r }; delete o._env; return o; }) };
+    const corpo = { chave: cfg.chave, registos: pend.map(plano) };
     const resp = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(corpo) });
     const j = await resp.json();
     if (!j.ok) throw new Error(j.erro || 'recusado');
@@ -72,9 +82,34 @@ async function sincronizar(manual) {
     if (manual) aviso('Não foi possível enviar: ' + e.message + '. Os dados continuam guardados.');
   } finally { aEnviar = false; atualizarEstado(); }
 }
+async function enviarAudio(manual) {
+  if (!self.AUDIO) return;
+  try {
+    if (cfg.url) {
+      // Participante: guarda a cópia enquanto responde (para ouvir e regravar) e apaga-a no fim, depois do envio confirmado.
+      const part = fixo.inst === 'guiao', aResponder = !!(gp && !gp.feito);
+      const r = await AUDIO.enviar(cfg, { manter: part ? aResponder : cfg.manterAudio,
+        progresso: p => { audioProg = `A enviar áudio ${p.clip} de ${p.clips}${p.partes > 1 ? ` (${Math.round(100 * (p.parte - 1) / p.partes)}%)` : ''}`; atualizarEstado(); } });
+      if (manual && r.enviados) aviso(`Enviadas ${r.enviados} gravações para o Google Drive.`);
+      if (manual && r.falhas) aviso(`Falhou o envio de ${r.falhas} gravações: ${r.erro}. Ficam guardadas neste aparelho.`);
+      if (part && !aResponder) await AUDIO.apagarCopiasEnviadas();
+      if (r.enviados || r.falhas) document.dispatchEvent(new Event('audio-atualizado'));
+    }
+    audioPend = (await AUDIO.contagem()).porEnviar;
+  } catch { }
+  audioProg = ''; atualizarEstado();
+}
 function atualizarEstado() {
   const n = regs.filter(r => !r._env).length, el = $('#estado');
-  if (el) el.textContent = n ? `${n} por enviar` : (cfg.url ? 'Tudo enviado' : 'Só neste aparelho');
+  const t = [n ? `${n} por enviar` : '', audioPend ? `${audioPend} ${audioPend === 1 ? 'gravação' : 'gravações'} por enviar` : ''].filter(Boolean).join(' · ');
+  if (el) el.textContent = audioProg || t || (cfg.url ? 'Tudo enviado' : 'Só neste aparelho');
+  const ge = $('#gp_estado');
+  if (ge) {
+    const tu = gp && gp.guiao === 'G3';
+    ge.textContent = (n || audioPend || audioProg)
+      ? (navigator.onLine && cfg.url ? `${audioProg || 'A enviar'}… ${tu ? 'não feches' : 'não feche'} esta página.` : `Sem ligação: as respostas ficam guardadas neste aparelho e são enviadas quando ${tu ? 'abrires' : 'abrir'} de novo esta página com rede.`)
+      : `Respostas enviadas. ${tu ? 'Já podes' : 'Já pode'} fechar esta página.`;
+  }
 }
 addEventListener('online', () => sincronizar());
 
@@ -105,7 +140,8 @@ function passos(r) {
 
 function iniciar(inst) {
   run = { inst, i: 0, resp: {}, meta: { projeto: fixo.projeto || '' }, inicio: new Date().toISOString() };
-  gRun(); location.hash = 'q'; render();
+  gRun();
+  if (location.hash === '#q') render(); else location.hash = 'q';
 }
 
 function vQuestionario() {
@@ -238,6 +274,14 @@ let pedidoInstalar = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; if (!location.hash || location.hash === '#inicio') render(); });
 
 function vInicio() {
+  if (fixo.inst === 'guiao') {
+    const g = guiaoAtual();
+    if (!g) return '<section class="hero solo"><h1>Ligação inválida</h1><p>Pede uma ligação nova ao investigador.</p></section>';
+    const tu = jovemG(g.id);
+    return `<section class="hero solo" style="--c:#2e7fa8">${ico('guioes', '#2e7fa8')}<h1>${esc(tu ? 'Uma conversa sobre as ideias e propostas dos jovens' : g.nome)}</h1>
+      <p>${tu ? 'Respondes por voz ou por escrito, ao teu ritmo.' : 'Resposta à distância, por voz ou por escrito, ao seu ritmo.'}${fixo.projeto ? ' · ' + esc(fixo.projeto) : ''}</p>
+      ${gp && !gp.feito && gp.guiao === g.id ? '<button class="btn big" id="gp_retomar">Continuar onde fiquei</button>' : ''}<button class="btn big" id="gp_comecar">${gp && !gp.feito ? 'Começar de novo' : 'Começar'}</button>${instalarHTML()}</section>`;
+  }
   if (fixo.inst && INST[fixo.inst]) {
     const I = INST[fixo.inst];
     return `<section class="hero solo" style="--c:${I.cor}">${ico(fixo.inst, I.cor)}<h1>${esc(I.longo)}</h1><p>${esc(I.quem)}${fixo.projeto ? ' · Projeto ' + esc(fixo.projeto) : ''}</p>
@@ -314,35 +358,268 @@ function ligarFicha() {
 
 /* ---------- Guiões ---------- */
 let guiaoAberto = null;
+const fmtT = s => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
+const fmtMB = b => fmtN((b || 0) / 1048576, 1) + ' MB';
+const perguntasDe = g => g.blocos.flatMap(b => b.q.map(txt => ({ txt, bloco: b.nome }))).map((p, i) => ({ ...p, n: i + 1 }));
+const jovemG = id => id === 'G3';
+const podeGravar = () => !!self.AUDIO?.suportado();
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5"/></svg>';
+function botaoGravar(sessao, q, rotulo, extra = '') {
+  const a = self.AUDIO?.ativo(), meu = a && a.sessao === sessao && String(a.q) === String(q);
+  return `<button type="button" class="grav ${extra} ${meu ? 'rec' : ''}" data-grav="${q}" ${a && !meu ? 'disabled' : ''} aria-pressed="${!!meu}">${MIC}<span>${meu ? 'Parar' : rotulo}</span>${meu ? `<span class="t" data-rec-t>${fmtT((Date.now() - a.t0) / 1000)}</span>` : ''}</button>`;
+}
+setInterval(() => { const a = self.AUDIO?.ativo(); if (a) document.querySelectorAll('[data-rec-t]').forEach(e => { e.textContent = fmtT((Date.now() - a.t0) / 1000); }); }, 500);
+
 function vGuioes() {
   if (guiaoAberto) {
-    const g = BA.GUIOES.find(x => x.id === guiaoAberto.guiao); let n = 0;
-    return `<div class="titulo"><h1><span class="tag">${g.id}</span> ${esc(g.nome)}</h1><p>${esc(g.info)}</p></div>
+    const G = guiaoAberto, g = BA.GUIOES.find(x => x.id === G.guiao), perg = perguntasDe(g);
+    const a = self.AUDIO?.ativo(), sesRec = a && a.sessao === G.id && a.q === 'sessao', marcas = G.marcas || [];
+    const marcaDe = n => marcas.filter(m => m.q === n).at(-1);
+    let bl = 0;
+    return `<div class="titulo"><h1><span class="tag">${g.id}</span> ${esc(g.nome)}</h1><p>${esc(g.info)}</p>${G.modo === 'participante' ? '<p class="aviso">Respostas dadas pelo participante, à distância.</p>' : ''}</div>
       <div class="aviso">Antes de começar: consentimento informado, garantia de confidencialidade e declaração da dupla condição do investigador. Gravação só com autorização.</div>
-      <div class="campos sessao"><label>Projeto ou contexto<input id="s_contexto" value="${esc(guiaoAberto.contexto || '')}"></label><label>Data<input type="date" id="s_data" value="${esc(guiaoAberto.data || hoje())}"></label>
-      <label>N.º de participantes<input type="number" id="s_n" value="${esc(guiaoAberto.n_participantes || '')}"></label><label>Código da sessão<input id="s_cod" value="${esc(guiaoAberto.codigo || '')}"></label></div>
+      <div class="campos sessao"><label>Projeto ou contexto<input id="s_contexto" value="${esc(G.contexto || '')}"></label><label>Data<input type="date" id="s_data" value="${esc(G.data || hoje())}"></label>
+      <label>N.º de participantes<input type="number" id="s_n" value="${esc(G.n_participantes || '')}"></label><label>Código da sessão<input id="s_cod" value="${esc(G.codigo || '')}"></label></div>
+      <section class="painel gravacao"><h2>${MIC} Gravação e transcrição</h2>
+      ${podeGravar() ? `<label class="chk"><input type="checkbox" id="s_cgrav" ${G.consent_gravacao ? 'checked' : ''}> ${esc(BA.TEXTOS.guiao.gravacao)}</label>
+        <div class="row">${botaoGravar(G.id, 'sessao', 'Gravar a sessão completa')}<button type="button" class="btn sec" id="s_transc">Carregar transcrições</button></div>
+        <p class="meta">Grava a resposta a cada pergunta ou a sessão inteira. Durante a gravação da sessão, marca o início de cada pergunta: as marcas servem para dividir a transcrição. Em entrevistas por Zoom ou Teams, a app só capta o que o microfone deste aparelho ouve; para melhor qualidade, grava na própria plataforma.</p>
+        <div class="clips" data-clips="sessao"></div>` : `<p class="meta">Este browser não permite gravar áudio: é preciso a app aberta em https e um browser recente.</p>${(G.audios || []).length ? '<div class="clips" data-clips="sessao"></div>' : ''}`}
+      </section>
       ${g.blocos.map((b, k) => `<section class="bloco"><h3>Bloco ${k + 1}. ${esc(b.nome)} ${b.oe ? `<small>${esc(b.oe)}</small>` : ''}</h3>
-        ${b.q.map(q => { n++; return `<div class="pq"><p><b>${n}.</b> ${esc(q)}</p><textarea id="n_q${n}" rows="2" placeholder="Notas">${esc(guiaoAberto['q' + n] || '')}</textarea></div>`; }).join('')}</section>`).join('')}
+        ${b.q.map(() => { const p = perg[bl++], n = p.n, mk = marcaDe(n); return `<div class="pq"><p><b>${n}.</b> ${esc(p.txt)}</p><textarea id="n_q${n}" rows="2" placeholder="Notas">${esc(G['q' + n] || '')}</textarea>
+          ${podeGravar() ? `<div class="pq-a">${sesRec ? `<button type="button" class="marcar ${mk ? 'on' : ''}" data-marca="${n}">${mk ? 'Marcada aos ' + fmtT(mk.t_s) + ' · marcar de novo' : 'Marcar início desta pergunta'}</button>` : `${botaoGravar(G.id, n, 'Gravar resposta', 'peq')}${mk ? `<span class="meta">Marcada aos ${fmtT(mk.t_s)} na gravação da sessão</span>` : ''}`}</div>` : ''}
+          <div class="clips" data-clips="${n}"></div></div>`; }).join('')}</section>`).join('')}
       ${g.fecho ? `<p class="meta">${esc(g.fecho)}</p>` : ''}
       <div class="row"><button class="btn" id="g_ok">Guardar notas</button><button class="btn sec" id="g_x">Fechar</button></div>`;
   }
   const ses = regs.filter(r => r.instrumento === 'guiao');
-  return `<div class="titulo"><h1>Guiões das entrevistas e dos grupos de discussão</h1><p>Semiestruturados. Cada bloco liga-se a um objetivo específico e a uma dimensão da responsividade.</p></div>
+  return `<div class="titulo"><h1>Guiões das entrevistas e dos grupos de discussão</h1><p>Semiestruturados. Cada bloco liga-se a um objetivo específico e a uma dimensão da responsividade. Cada pergunta aceita notas e gravações de voz.</p></div>
     <div class="grid">${BA.GUIOES.map(g => `<article class="card"><h3><span class="tag">${g.id}</span> ${esc(g.nome)}</h3><p class="meta">${esc(g.info)}</p>
       <div class="row"><button class="btn" data-g="${g.id}">Nova sessão</button><span class="meta">${ses.filter(s => s.guiao === g.id).length} sessões</span></div></article>`).join('')}</div>
-    ${ses.length ? `<h2>Sessões registadas</h2><div class="lista">${ses.map(s => `<button class="linha-f" data-s="${esc(s.id)}"><span class="tag">${esc(s.guiao)}</span> ${esc(s.contexto)} · ${esc(s.data)} ${esc(s.codigo || '')}</button>`).join('')}</div>` : ''}`;
+    ${ses.length ? `<h2>Sessões registadas</h2><div class="lista">${ses.map(s => `<button class="linha-f" data-s="${esc(s.id)}"><span class="tag">${esc(s.guiao)}</span> ${esc(s.contexto)} · ${esc(s.data)} ${esc(s.codigo || '')}${s.modo === 'participante' ? ' · <span class="chip ok">à distância</span>' : ''}${(s.audios || []).length ? ` · ${(s.audios || []).length} gravações` : ''}</button>`).join('')}</div>` : ''}`;
 }
+function lerGuiao() {
+  const g = guiaoAberto;
+  if (!g || !$('#s_contexto')) return;
+  Object.assign(g, { contexto: $('#s_contexto').value, data: $('#s_data').value, n_participantes: $('#s_n').value, codigo: $('#s_cod').value });
+  if ($('#s_cgrav')) g.consent_gravacao = $('#s_cgrav').checked;
+  document.querySelectorAll('[id^=n_q]').forEach(t => { g[t.id.slice(2)] = t.value; });
+}
+function guardarGuiao(silencioso) {
+  const g = guiaoAberto;
+  if (!g) return;
+  lerGuiao();
+  g.atualizado = new Date().toISOString(); delete g._env;
+  const i = regs.findIndex(r => r.id === g.id);
+  if (i >= 0) regs[i] = { ...g }; else regs.push({ ...g });
+  gRegs(); if (!silencioso) aviso('Notas guardadas.');
+}
+function rerender() { lerGuiao(); const y = scrollY; render(); scrollTo(0, y); }
 function ligarGuioes() {
-  document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { guiaoAberto = { id: uid(), instrumento: 'guiao', guiao: b.dataset.g, versao: BA.versao }; render(); scrollTo(0, 0); }));
+  document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { guiaoAberto = { id: uid(), instrumento: 'guiao', modo: 'investigador', guiao: b.dataset.g, versao: BA.versao }; render(); scrollTo(0, 0); }));
   document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { guiaoAberto = { ...regs.find(r => r.id === b.dataset.s) }; render(); scrollTo(0, 0); }));
-  $('#g_x')?.addEventListener('click', () => { guiaoAberto = null; render(); });
-  $('#g_ok')?.addEventListener('click', () => {
-    const g = guiaoAberto;
-    Object.assign(g, { contexto: $('#s_contexto').value, data: $('#s_data').value, n_participantes: $('#s_n').value, codigo: $('#s_cod').value, atualizado: new Date().toISOString() });
-    document.querySelectorAll('[id^=n_q]').forEach(t => g[t.id.slice(2)] = t.value);
-    delete g._env; const i = regs.findIndex(r => r.id === g.id); if (i >= 0) regs[i] = g; else regs.push(g);
-    gRegs(); aviso('Notas guardadas.'); sincronizar();
+  $('#g_x')?.addEventListener('click', async () => { if (self.AUDIO?.ativo()) await AUDIO.parar(); guardarGuiao(true); guiaoAberto = null; render(); sincronizar(); });
+  $('#g_ok')?.addEventListener('click', () => { guardarGuiao(); sincronizar(); });
+  $('#s_cgrav')?.addEventListener('change', () => guardarGuiao(true));
+  $('#s_transc')?.addEventListener('click', async () => { if (await carregarRemotos()) preencherClips(); });
+  if (guiaoAberto) preencherClips();
+}
+
+/* Gravar, marcar e apagar (o mesmo código serve o investigador e o participante). */
+function registoDaSessao(id) {
+  if (guiaoAberto?.id === id) return guiaoAberto;
+  if (gp?.id === id) return gp;
+  return regs.find(r => r.id === id);
+}
+function guardarSessao(o) {
+  if (o === guiaoAberto) guardarGuiao(true);
+  else if (o === gp) gGP();
+  else if (o) { delete o._env; gRegs(); }
+}
+function anexarClip(clip) {
+  const o = clip && registoDaSessao(clip.sessao);
+  if (o && !(o.audios || []).some(x => x.clip_id === clip.clip_id)) {
+    o.audios = [...(o.audios || []), { clip_id: clip.clip_id, q: clip.q, dur_s: clip.dur_s, ficheiro: clip.ficheiro, ...(clip.recuperado ? { recuperado: true } : {}) }];
+    guardarSessao(o);
+  }
+  if (['#guioes', '#gp'].includes(location.hash)) rerender();
+  // O participante pode ouvir e regravar: a gravação só segue quando avança para a pergunta seguinte.
+  if (o !== gp || gp?.feito) { enviarRegistos(); enviarAudio(); }
+}
+async function alternarGravacao(q) {
+  if (AUDIO.ativo()) { await AUDIO.parar(); return; }
+  let o, dados;
+  if (location.hash === '#gp' && gp) {
+    const p = perguntasDe(guiaoAtual())[+q - 1];
+    o = gp; dados = { guiao: gp.guiao, q: +q, pergunta: p.txt, projeto: gp.meta.projeto || '', codigo: gp.meta.codigo || '', modo: 'participante' };
+  } else if (guiaoAberto) {
+    lerGuiao();
+    if (!guiaoAberto.consent_gravacao) return aviso('Assinala primeiro que o consentimento para a gravação foi obtido.');
+    guardarGuiao(true);
+    const g = BA.GUIOES.find(x => x.id === guiaoAberto.guiao), p = q === 'sessao' ? null : perguntasDe(g)[+q - 1];
+    o = guiaoAberto; dados = { guiao: g.id, q: q === 'sessao' ? 'sessao' : +q, pergunta: p ? p.txt : '', projeto: o.contexto || '', codigo: o.codigo || '', modo: 'investigador' };
+  } else return;
+  try { await AUDIO.iniciar({ sessao: o.id, ...dados }, { max_s: q === 'sessao' ? 3 * 3600 : 900, aoParar: anexarClip }); }
+  catch (e) { return aviso(e.message); }
+  rerender();
+}
+function marcar(n) {
+  const a = AUDIO.ativo(), g = guiaoAberto;
+  if (!a || !g || a.q !== 'sessao') return;
+  const t = Math.round((Date.now() - a.t0) / 1000);
+  g.marcas = [...(g.marcas || []).filter(m => !(m.clip_id === a.clip_id && m.q === n)), { clip_id: a.clip_id, q: n, t_s: t }];
+  guardarGuiao(true); rerender();
+}
+async function apagarClip(id) {
+  const part = location.hash === '#gp' && gp, o = part ? gp : guiaoAberto;
+  const c = (await AUDIO.porSessao(o?.id)).find(x => x.clip_id === id);
+  const enviado = c?.estado === 'enviado';
+  const txt = part ? (enviado ? 'Apagar esta gravação? Já foi enviada: fica assinalada para o investigador a apagar do arquivo.' : 'Apagar esta gravação?')
+    : (enviado ? 'Apagar esta gravação deste aparelho? No Google Drive continua; apaga lá, se for preciso.' : 'Apagar esta gravação? Ainda não foi enviada: perde-se de vez.');
+  if (await dialogo(txt, ['Cancelar', 'Apagar']) !== 1) return;
+  await AUDIO.apagar(id);
+  if (o) {
+    o.audios = (o.audios || []).filter(x => x.clip_id !== id);
+    if (o.marcas) o.marcas = o.marcas.filter(m => m.clip_id !== id);
+    if (enviado) o.audios_apagados = [...(o.audios_apagados || []), id];
+    guardarSessao(o);
+  }
+  audioPend = (await AUDIO.contagem()).porEnviar; atualizarEstado();
+  rerender();
+}
+let geracaoClips = 0;
+const urlsClips = [];
+async function preencherClips() {
+  const caixas = [...document.querySelectorAll('[data-clips]')], o = location.hash === '#gp' ? gp : guiaoAberto;
+  if (!caixas.length || !self.AUDIO || !o) return;
+  const ger = ++geracaoClips;
+  let clips = [];
+  try { clips = await AUDIO.porSessao(o.id); } catch { }
+  const conhecidos = new Set(clips.map(c => c.clip_id));
+  for (const m of o.audios || []) if (!conhecidos.has(m.clip_id)) clips.push({ ...m, estado: 'enviado', local: false, remoto: true });
+  const tr = new Map(remotos.filter(r => r.instrumento === 'audio').map(r => [r.clip_id || r.id, r]));
+  const part = o === gp, novos = [], html = {};
+  for (const c of clips) {
+    if (c.estado === 'a_gravar') continue;
+    let src = '';
+    if (c.local) { const b = await AUDIO.blob(c.clip_id); if (b) { src = URL.createObjectURL(b); novos.push(src); } }
+    const t = tr.get(c.clip_id), txt = t && (t.transcricao_revista || t.transcricao_literal);
+    (html[String(c.q)] ||= []).push(`<div class="clip">
+      <div class="clip-l">${src ? `<audio controls preload="metadata" src="${src}"></audio>` : `<span class="meta">${part ? 'Gravação enviada' : 'Áudio no Google Drive'}</span>`}
+      <span class="dur">${fmtT(c.dur_s)}</span><span class="chip ${c.estado === 'enviado' ? 'ok' : 'dev'}">${c.estado === 'enviado' ? 'Enviada' : part ? 'Gravada' : 'No aparelho'}</span>${c.recuperado ? '<span class="chip pend">Recuperada</span>' : ''}
+      ${src && !part ? `<a class="lnk" href="${src}" download="${esc(c.ficheiro)}">Descarregar</a>` : ''}${c.remoto ? '' : `<button type="button" class="lnk" data-apagar-clip="${esc(c.clip_id)}">Apagar</button>`}</div>
+      ${c.erro && c.estado !== 'enviado' && !part ? `<p class="meta erro">Envio ainda não feito: ${esc(c.erro)}</p>` : ''}
+      ${txt && !part ? `<details class="transc"><summary>Transcrição automática${t.transcricao_modelo ? ` (${esc(t.transcricao_modelo)})` : ''}: rever antes de usar</summary>
+        ${t.transcricao_revista ? `<p><b>Versão revista</b></p><p class="tx">${esc(t.transcricao_revista)}</p>` : ''}${t.transcricao_literal ? `<p><b>Versão literal</b></p><p class="tx">${esc(t.transcricao_literal)}</p>` : ''}
+        ${t.transcricao_notas ? `<p class="meta"><b>Dúvidas</b> ${esc(t.transcricao_notas)}</p>` : ''}${c.q !== 'sessao' ? `<button type="button" class="btn sec" data-copiar="${esc(c.clip_id)}">Copiar para as notas</button>` : ''}</details>`
+        : t?.transcricao_estado === 'erro' && !part ? `<p class="meta erro">Transcrição falhou: ${esc(t.transcricao_notas)}</p>` : ''}</div>`);
+  }
+  if (ger !== geracaoClips) { novos.forEach(u => URL.revokeObjectURL(u)); return; }
+  urlsClips.splice(0).forEach(u => URL.revokeObjectURL(u)); urlsClips.push(...novos);
+  for (const cx of caixas) if (cx.isConnected) cx.innerHTML = (html[cx.dataset.clips] || []).join('');
+}
+function copiarTranscricao(id) {
+  const t = remotos.find(r => r.instrumento === 'audio' && (r.clip_id || r.id) === id), m = (guiaoAberto?.audios || []).find(x => x.clip_id === id);
+  const ta = m && $('#n_q' + m.q);
+  if (!t || !ta) return;
+  ta.value = (ta.value ? ta.value + '\n' : '') + (t.transcricao_revista || t.transcricao_literal);
+  guardarGuiao(true); aviso('Transcrição copiada para as notas. Revê-a antes de guardar.');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-grav],[data-marca],[data-apagar-clip],[data-copiar]');
+  if (!b || !$('#v').contains(b)) return;
+  if (b.dataset.grav !== undefined) alternarGravacao(b.dataset.grav);
+  else if (b.dataset.marca) marcar(+b.dataset.marca);
+  else if (b.dataset.apagarClip) apagarClip(b.dataset.apagarClip);
+  else if (b.dataset.copiar) copiarTranscricao(b.dataset.copiar);
+});
+document.addEventListener('audio-atualizado', () => { if (['#guioes', '#gp'].includes(location.hash)) preencherClips(); });
+
+/* ---------- Guião em modo participante (resposta à distância) ---------- */
+const guiaoAtual = () => BA.GUIOES.find(x => x.id === (gp?.guiao || fixo.guiao));
+const textosG = id => BA.TEXTOS.guiao[jovemG(id) ? 'jovens' : 'formal'];
+function iniciarGP() {
+  gp = { id: uid(), guiao: fixo.guiao, i: 0, meta: { projeto: fixo.projeto || '', codigo: fixo.sessao || '' }, resp: {}, audios: [], inicio: new Date().toISOString() };
+  gGP();
+  if (location.hash === '#gp') render(); else location.hash = 'gp'; // a mudança de endereço já desenha a vista
+}
+function passosGP() { return [{ t: 'consent' }, { t: 'info' }, ...perguntasDe(guiaoAtual()).map(p => ({ t: 'q', p })), { t: 'fim' }]; }
+function vGP() {
+  const g = guiaoAtual(), T = textosG(g.id), tu = jovemG(g.id);
+  document.body.classList.add('resp');
+  const ps = passosGP(), p = ps[Math.min(gp.i, ps.length - 1)], N = ps.length - 3;
+  const pos = p.t === 'q' ? p.p.n : p.t === 'fim' ? N : 0, pct = Math.round(100 * pos / N);
+  const voz = gp.meta.consent_voz && podeGravar();
+  const topo = `<div class="qtopo"><span>${esc(g.id)}${gp.meta.projeto ? ' · ' + esc(gp.meta.projeto) : ''}</span><div class="barra" aria-label="Progresso ${pct}%"><i style="width:${pct}%"></i></div><button class="lnk" id="gp_sair">Sair</button></div>`;
+  let c = '';
+  if (p.t === 'consent') {
+    const m = gp.meta;
+    c = `<div class="qcard">${ico('guioes', '#2e7fa8')}<h2>${esc(tu ? 'Uma conversa sobre as ideias e propostas dos jovens' : g.nome)}</h2><p>${esc(T.consentimento)}</p>
+      ${fixo.projeto ? '' : `<label>${tu ? 'Projeto' : 'Projeto ou entidade'}<input id="gp_proj" value="${esc(m.projeto)}" autocomplete="off"></label>`}
+      ${tu ? `<label>Idade<select id="gp_idade"><option value="">Escolhe</option>${Array.from({ length: 10 }, (_, k) => 15 + k).map(a => `<option ${m.idade == a ? 'selected' : ''}>${a}</option>`).join('')}<option value="outra">Outra idade</option></select></label>
+        <label class="chk" id="gp_lenc" hidden><input type="checkbox" id="gp_enc" ${m.consent_enc ? 'checked' : ''}> O meu encarregado de educação autorizou a minha participação.</label>` : ''}
+      <label class="chk"><input type="checkbox" id="gp_ok" ${m.consent ? 'checked' : ''}> Li a informação e aceito participar.</label>
+      ${podeGravar() ? `<label class="chk"><input type="checkbox" id="gp_voz" ${m.consent_voz ? 'checked' : ''}> ${esc(T.voz)}</label><p class="meta">${tu ? 'Se não aceitares a gravação, respondes por escrito.' : 'Sem gravação, a resposta é por escrito.'}</p>`
+        : `<p class="meta">${tu ? 'Neste aparelho só podes responder por escrito.' : 'Neste aparelho só é possível responder por escrito.'}</p>`}
+      <p class="erro" id="gp_erro"></p><button class="btn big" id="gp_go">Começar</button></div>`;
+  } else if (p.t === 'info') {
+    c = `<div class="qcard info">${ILUS_INFO}<p class="lead">${esc(voz ? T.info : (tu ? 'Responde a cada pergunta por escrito, com as tuas palavras. Podes saltar as que não quiseres responder.' : 'Responda a cada pergunta por escrito. Pode saltar as perguntas a que não queira responder.'))}</p><button class="btn big" id="gp_seg">Continuar</button></div>`;
+  } else if (p.t === 'q') {
+    const n = p.p.n;
+    c = `<div class="qcard item gpq" style="--c:#2e7fa8"><p class="cont">Pergunta ${n} de ${N} · ${esc(p.p.bloco)}</p><h2 class="q">${esc(p.p.txt)}</h2>
+      ${voz ? `<div class="gp-voz">${botaoGravar(gp.id, n, 'Gravar resposta', 'grande')}<div class="clips" data-clips="${n}"></div></div>` : ''}
+      <label>${esc(voz ? T.escrever : (tu ? 'A tua resposta' : 'A sua resposta'))}<textarea id="gp_txt" rows="${voz ? 3 : 6}">${esc(gp.resp['q' + n] || '')}</textarea></label>
+      <div class="nav"><button class="btn sec" id="gp_ant">Anterior</button><button class="btn" id="gp_seg">${n === N ? 'Terminar' : 'Seguinte'}</button></div></div>`;
+  } else {
+    if (!gp.feito) concluirGP();
+    c = `<div class="qcard info">${ILUS_FIM}<h2>Obrigado!</h2><p class="lead">${esc(T.fim)}</p><p class="meta" id="gp_estado"></p>
+      <button class="btn sec" id="gp_inicio">Voltar ao início</button></div>`;
+  }
+  return topo + c;
+}
+function concluirGP() {
+  const fim = new Date(), g = guiaoAtual();
+  const rec = { id: gp.id, instrumento: 'guiao', modo: 'participante', guiao: g.id, versao: BA.versao, projeto: gp.meta.projeto, contexto: gp.meta.projeto, codigo: gp.meta.codigo, data: hoje(),
+    inicio: gp.inicio, fim: fim.toISOString(), duracao_s: Math.round((fim - new Date(gp.inicio)) / 1000), consent: true, consent_voz: !!gp.meta.consent_voz };
+  if (jovemG(g.id)) Object.assign(rec, { idade: gp.meta.idade, consent_enc: gp.meta.consent_enc });
+  Object.assign(rec, gp.resp, { audios: gp.audios || [] });
+  if (gp.audios_apagados) rec.audios_apagados = gp.audios_apagados;
+  const i = regs.findIndex(r => r.id === rec.id);
+  if (i >= 0) regs[i] = rec; else regs.push(rec);
+  gRegs(); gp.feito = true; gGP(); sincronizar();
+}
+function ligarGP() {
+  const ps = passosGP(), p = ps[Math.min(gp.i, ps.length - 1)], tu = jovemG(gp.guiao);
+  const guardarTxt = () => { const t = $('#gp_txt'); if (t && p.t === 'q') { gp.resp['q' + p.p.n] = t.value; gGP(); } };
+  const ir = async d => { guardarTxt(); if (AUDIO?.ativo()) await AUDIO.parar(); gp.i = Math.max(0, Math.min(ps.length - 1, gp.i + d)); gGP(); render(); scrollTo(0, 0); enviarAudio(); };
+  $('#gp_txt')?.addEventListener('input', guardarTxt);
+  $('#gp_ant')?.addEventListener('click', () => ir(-1));
+  $('#gp_seg')?.addEventListener('click', () => ir(1));
+  $('#gp_sair')?.addEventListener('click', async () => {
+    if (gp.feito) { gp = null; gGP(); location.hash = ''; return; }
+    if (await dialogo(tu ? 'Sair? O que já respondeste fica guardado neste aparelho e podes continuar mais tarde.' : 'Sair? O que já respondeu fica guardado neste aparelho e pode continuar mais tarde.', ['Continuar', 'Sair']) === 1) {
+      guardarTxt(); if (AUDIO?.ativo()) await AUDIO.parar(); document.body.classList.remove('resp'); location.hash = '';
+    }
   });
+  $('#gp_inicio')?.addEventListener('click', () => { gp = null; gGP(); document.body.classList.remove('resp'); location.hash = ''; });
+  if (p.t === 'consent') {
+    const idade = $('#gp_idade'), lenc = $('#gp_lenc');
+    const upd = () => { if (lenc) lenc.hidden = !(idade.value && idade.value !== 'outra' && +idade.value < 18); };
+    idade?.addEventListener('change', upd); upd();
+    $('#gp_go').addEventListener('click', () => {
+      const err = $('#gp_erro'), proj = fixo.projeto || $('#gp_proj')?.value.trim() || '';
+      if (idade && !idade.value) return err.textContent = 'Indica a tua idade.';
+      if (idade && idade.value === 'outra') return err.textContent = 'Esta conversa destina-se a jovens dos 15 aos 24 anos.';
+      if (lenc && !lenc.hidden && !$('#gp_enc').checked) return err.textContent = 'Com menos de 18 anos é preciso a autorização do encarregado de educação.';
+      if (!$('#gp_ok').checked) return err.textContent = tu ? 'Para continuar, assinala que aceitas participar.' : 'Para continuar, assinale que aceita participar.';
+      Object.assign(gp.meta, { projeto: proj, consent: true, consent_voz: !!$('#gp_voz')?.checked });
+      if (idade) Object.assign(gp.meta, { idade: +idade.value, consent_enc: +idade.value < 18 ? true : '' });
+      ir(1);
+    });
+  }
+  if (p.t === 'q') preencherClips();
+  atualizarEstado();
 }
 
 /* ---------- Resultados: perfil e índice de discrepância ---------- */
@@ -373,7 +650,7 @@ function vResultados() {
     return { p, ne: E.length, nj: J.length, v: BA.DISCREPANCIA.map(d => { const a = media(E.map(r => mediaResp(r, d.equipa))), b = media(J.map(r => mediaResp(r, d.jovens))); return a == null || b == null ? null : a - b; }) };
   });
   const cor = v => { if (v == null) return ''; const a = Math.min(1, Math.abs(v) / 2); return `background:${v > 0 ? `rgba(200,85,61,${(0.12 + 0.6 * a).toFixed(2)})` : `rgba(46,127,168,${(0.12 + 0.6 * a).toFixed(2)})`}`; };
-  return `<div class="titulo"><h1>Resultados por projeto</h1><p>${ds.filter(r => ['erpj', 'ecpcre', 'ecpcrc'].includes(r.instrumento)).length} questionários (${regs.length} registos neste aparelho${remotos.length ? `, ${remotos.length} do Google Sheets` : ''}).</p>
+  return `<div class="titulo"><h1>Resultados por projeto</h1><p>${ds.filter(r => ['erpj', 'ecpcre', 'ecpcrc'].includes(r.instrumento)).length} questionários (${regs.length} registos neste aparelho${remotos.length ? `, ${remotos.filter(r => r.instrumento !== 'audio').length} do Google Sheets` : ''}).</p>
     <button class="btn sec" id="r_carregar">Carregar dados do Google Sheets</button></div>
     <section class="painel"><h2>Índice de discrepância entre informantes</h2>
     <p>Média da equipa nos itens espelho da ECPCR-E (Parte B) menos a média dos jovens nos itens correspondentes da ERP-J. Calcula-se a média de cada respondente nos itens da dimensão e, depois, a média dos respondentes do projeto. "Não sei" fica fora do cálculo. Serve para orientar o acompanhamento e a capacitação, e não para classificar equipas.</p>
@@ -386,16 +663,19 @@ function vResultados() {
     ${tabelaPerfil('ECPCR-E (1 a 5)', 'ecpcre', [['A1', ['A1']], ['A2', ['A2']], ['A3', ['A3']], ['A4', ['A4']], ['B', ['BD1', 'BD2F', 'BD2D', 'BD3', 'BRA']], ['C', ['C']]], 5)}
     ${tabelaPerfil('ECPCR-C (0 a 4)', 'ecpcrc', [['Participação jovem', ['PJ']], ['Influência', ['DI']], ['Registo', ['RM']]], 4)}</section>`;
 }
+async function carregarRemotos() {
+  if (!cfg.url || !cfg.leitura) { aviso('Indica o endereço e a chave de leitura em Dados e definições.'); return false; }
+  try {
+    const u = new URL(cfg.url); u.searchParams.set('chave', cfg.leitura);
+    const j = await (await fetch(u)).json(); if (!j.ok) throw new Error(j.erro);
+    remotos = Object.entries(j.dados).flatMap(([inst, rows]) => rows.map(r => ({ ...r, instrumento: r.instrumento || inst })));
+    const na = remotos.filter(r => r.instrumento === 'audio'), nt = na.filter(r => r.transcricao_literal || r.transcricao_revista).length;
+    aviso(`Carregados ${remotos.length - na.length} registos e ${na.length} gravações (${nt} com transcrição).`);
+    return true;
+  } catch (e) { aviso('Falhou: ' + e.message); return false; }
+}
 function ligarResultados() {
-  $('#r_carregar')?.addEventListener('click', async () => {
-    if (!cfg.url || !cfg.leitura) return aviso('Indica o endereço e a chave de leitura em Dados e definições.');
-    try {
-      const u = new URL(cfg.url); u.searchParams.set('chave', cfg.leitura);
-      const j = await (await fetch(u)).json(); if (!j.ok) throw new Error(j.erro);
-      remotos = Object.entries(j.dados).flatMap(([inst, rows]) => rows.map(r => ({ ...r, instrumento: r.instrumento || inst })));
-      aviso(`Carregados ${remotos.length} registos.`); render();
-    } catch (e) { aviso('Falhou: ' + e.message); }
-  });
+  $('#r_carregar')?.addEventListener('click', async () => { if (await carregarRemotos()) render(); });
 }
 
 /* ---------- Banco de itens ---------- */
@@ -422,7 +702,7 @@ function ligarBanco() {
 
 /* ---------- Dados e definições ---------- */
 function csv(rows, cols) {
-  const c = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const c = v => { const s = v && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   return '\ufeff' + [cols.join(';'), ...rows.map(r => cols.map(k => c(r[k])).join(';'))].join('\n');
 }
 function colunas(inst, rows) {
@@ -450,6 +730,9 @@ function vDados() {
     <div class="scroll"><table><thead><tr><th>Instrumento</th><th>Total</th><th>Por enviar</th><th>Exportar</th></tr></thead><tbody>
     ${tipos.map(([k, l]) => `<tr><td>${l}</td><td>${cont(k).length}</td><td>${cont(k).filter(r => !r._env).length}</td><td><button class="lnk" data-csv="${k}">CSV</button> <button class="lnk" data-cp="${k}">Copiar</button></td></tr>`).join('')}</tbody></table></div>
     <div class="row"><button class="btn" id="d_sync">Enviar agora</button><button class="btn sec" id="d_livro">Livro de códigos (CSV)</button><button class="btn sec" id="d_limpar">Apagar registos já enviados</button></div></section>
+    <section class="painel"><h2>Gravações dos guiões</h2><div id="d_audio"><p class="meta">A contar…</p></div>
+    <label class="chk"><input type="checkbox" id="d_manter" ${cfg.manterAudio ? 'checked' : ''}> Manter uma cópia das gravações neste aparelho depois do envio. Sem esta opção, a cópia só é apagada depois de o Drive confirmar o tamanho do ficheiro.</label>
+    <div class="row"><button class="btn" id="d_audio_env">Enviar gravações agora</button><button class="btn sec" id="d_audio_apagar">Apagar cópias já enviadas</button></div></section>
     <section class="painel"><h2>Ligação ao Google Sheets</h2>
     <div class="campos"><label>Endereço da app web do Apps Script<input id="d_url" value="${esc(cfg.url)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
     <label>Chave de recolha<input id="d_chave" value="${esc(cfg.chave)}" autocomplete="off"></label>
@@ -458,11 +741,13 @@ function vDados() {
     <label class="chk"><input type="checkbox" id="d_cpcj" ${cfg.cpcj ? 'checked' : ''}> Incluir o módulo opcional CPC-J na ERP-J</label>
     <label class="chk"><input type="checkbox" id="d_inv" ${cfg.inv ? 'checked' : ''}> Modo investigador: mostrar código, dimensão e origem dos itens</label>
     <div class="row"><button class="btn" id="d_gravar">Guardar definições</button></div></section>
-    <section class="painel"><h2>Ligação para um projeto</h2><p>Gera uma ligação que abre diretamente o questionário, com o projeto e o envio já configurados. Serve para enviar aos jovens ou às equipas, ou para preparar um tablet do projeto.</p>
-    <div class="campos"><label>Instrumento<select id="l_inst">${Object.entries(INST).map(([k, I]) => `<option value="${k}">${I.nome}</option>`).join('')}</select></label>
-    <label>Projeto<input id="l_proj" list="lpl"><datalist id="lpl">${cfg.projetos.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label></div>
+    <section class="painel"><h2>Ligação para um projeto ou para uma entrevista à distância</h2><p>Gera uma ligação que abre diretamente o questionário, ou um guião para resposta à distância por voz ou por escrito, com o projeto e o envio já configurados. Serve para enviar aos jovens, às equipas ou aos entrevistados, ou para preparar um tablet do projeto.</p>
+    <div class="campos"><label>Instrumento<select id="l_inst"><optgroup label="Questionários">${Object.entries(INST).map(([k, I]) => `<option value="${k}">${I.nome}</option>`).join('')}</optgroup>
+      <optgroup label="Guiões: resposta à distância">${BA.TEXTOS.guiao.participante.map(id => `<option value="${id}">${id} · ${esc(BA.GUIOES.find(g => g.id === id).nome.split('(')[0].trim())}</option>`).join('')}</optgroup></select></label>
+    <label>Projeto<input id="l_proj" list="lpl"><datalist id="lpl">${cfg.projetos.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+    <label id="l_lcod" hidden>Código da sessão ou do entrevistado (sem nomes)<input id="l_cod" autocomplete="off"></label></div><p class="aviso" id="l_nota" hidden></p>
     <div class="row"><button class="btn sec" id="l_gerar">Gerar ligação</button></div><div id="l_out"></div></section>
-    <section class="painel"><h2>Este aparelho</h2><p>${fixo.inst ? `Está fixado no ${esc(INST[fixo.inst]?.nome || fixo.inst)}${fixo.projeto ? ', projeto ' + esc(fixo.projeto) : ''}.` : 'Modo completo (todos os instrumentos).'}</p>
+    <section class="painel"><h2>Este aparelho</h2><p>${fixo.inst ? `Está fixado no ${esc(fixo.inst === 'guiao' ? 'guião ' + fixo.guiao : INST[fixo.inst]?.nome || fixo.inst)}${fixo.projeto ? ', projeto ' + esc(fixo.projeto) : ''}.` : 'Modo completo (todos os instrumentos).'}</p>
     ${fixo.inst || fixo.projeto ? '<button class="btn sec" id="d_desfixar">Voltar ao modo completo</button>' : ''}</section>`;
 }
 function ligarDados() {
@@ -482,10 +767,37 @@ function ligarDados() {
     Object.assign(cfg, { url: $('#d_url').value.trim(), chave: $('#d_chave').value.trim(), leitura: $('#d_leit').value.trim(), projetos: $('#d_proj').value.split('\n').map(s => s.trim()).filter(Boolean), cpcj: $('#d_cpcj').checked, inv: $('#d_inv').checked });
     gCfg(); aviso('Definições guardadas.'); render(); sincronizar();
   });
-  $('#d_desfixar')?.addEventListener('click', () => { fixo = { projeto: '', inst: '' }; LS.set('erp_fixo', fixo); render(); });
+  $('#d_desfixar')?.addEventListener('click', () => { fixo = { projeto: '', inst: '', guiao: '', sessao: '' }; LS.set('erp_fixo', fixo); render(); });
+  const infoAudio = async () => {
+    const el = $('#d_audio'); if (!el) return;
+    if (!self.AUDIO || !self.indexedDB) { el.innerHTML = '<p class="meta">Este browser não guarda gravações.</p>'; return; }
+    const c = await AUDIO.contagem(); let est = null;
+    try { est = await navigator.storage?.estimate?.(); } catch { }
+    el.innerHTML = `<p>${c.total} gravações neste aparelho: ${c.porEnviar} por enviar e ${c.enviados} enviadas para o Google Drive. Ocupam ${fmtMB(c.bytes)}${est?.quota ? ` (espaço livre para a app: cerca de ${fmtMB(est.quota - est.usage)})` : ''}.</p>
+      <p class="meta">Formato de gravação neste browser: ${esc(AUDIO.tipo() || 'o predefinido do browser')}${podeGravar() ? '' : ' · gravação indisponível (é preciso https)'}.</p>`;
+  };
+  infoAudio();
+  $('#d_manter').addEventListener('change', e => { cfg.manterAudio = e.target.checked; gCfg(); });
+  $('#d_audio_env').addEventListener('click', async () => { if (!cfg.url) return aviso('Falta o endereço do Google Sheets.'); await enviarAudio(true); infoAudio(); });
+  $('#d_audio_apagar').addEventListener('click', async () => {
+    if (!self.AUDIO) return;
+    if (await dialogo('Apagar deste aparelho as cópias das gravações já enviadas? Continuam no Google Drive.', ['Cancelar', 'Apagar']) !== 1) return;
+    const n = await AUDIO.apagarCopiasEnviadas(); aviso(`Apagadas ${n} cópias.`); infoAudio();
+  });
+  const updLig = () => {
+    const v = $('#l_inst').value, gui = /^G\d/.test(v);
+    $('#l_lcod').hidden = !gui;
+    const nota = $('#l_nota');
+    nota.hidden = !gui;
+    nota.textContent = v === 'G3' ? 'Prova de conceito: o G3 em resposta individual à distância envolve jovens, incluindo menores. Só usar depois da aprovação da comissão de ética e da revisão dos textos de consentimento. As perguntas foram escritas para grupo de discussão e podem precisar de adaptação.'
+      : 'O entrevistado responde por voz ou por escrito, no telemóvel ou no computador. As gravações seguem para a pasta privada do Google Drive e a sessão aparece nos Guiões. Textos de consentimento provisórios.';
+  };
+  $('#l_inst').addEventListener('change', updLig); updLig();
   $('#l_gerar').addEventListener('click', () => {
-    const u = new URL(location.href.split('#')[0].split('?')[0]);
-    u.searchParams.set('i', $('#l_inst').value); if ($('#l_proj').value.trim()) u.searchParams.set('p', $('#l_proj').value.trim());
+    const u = new URL(location.href.split('#')[0].split('?')[0]), v = $('#l_inst').value;
+    if (/^G\d/.test(v)) { u.searchParams.set('g', v); if ($('#l_cod').value.trim()) u.searchParams.set('c', $('#l_cod').value.trim()); }
+    else u.searchParams.set('i', v);
+    if ($('#l_proj').value.trim()) u.searchParams.set('p', $('#l_proj').value.trim());
     if (cfg.url) u.searchParams.set('s', cfg.url); if (cfg.chave) u.searchParams.set('k', cfg.chave);
     $('#l_out').innerHTML = `<p class="url"><code>${esc(u.href)}</code></p><div class="row"><button class="btn sec" id="l_copiar">Copiar ligação</button></div><div id="qr"></div>`;
     $('#l_copiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.href); aviso('Ligação copiada.'); } catch { aviso('Não foi possível copiar.'); } });
@@ -595,24 +907,36 @@ function ligarAnalise() {
 /* ---------- Encaminhamento ---------- */
 const VISTAS = {
   '': [vInicio, () => { }], inicio: [vInicio, () => { }], q: [vQuestionario, ligarQuestionario], ficha: [vFicha, ligarFicha], guioes: [vGuioes, ligarGuioes],
-  resultados: [vResultados, ligarResultados], analise: [vAnalise, ligarAnalise], banco: [vBanco, ligarBanco], dados: [vDados, ligarDados]
+  resultados: [vResultados, ligarResultados], analise: [vAnalise, ligarAnalise], banco: [vBanco, ligarBanco], dados: [vDados, ligarDados], gp: [vGP, ligarGP]
 };
 function render() {
   let h = location.hash.slice(1);
   if (INST[h]) { if (!run || run.inst !== h || run.feito) { iniciar(h); return; } h = 'q'; }
-  if (h !== 'q') document.body.classList.remove('resp');
+  if (h === 'gp' && (!gp || fixo.inst !== 'guiao' || !guiaoAtual())) h = '';
+  if (h !== 'q' && h !== 'gp') document.body.classList.remove('resp');
   document.body.classList.toggle('fixo', !!fixo.inst);
   const [v, ligar] = VISTAS[h] || VISTAS[''];
   $('#v').innerHTML = v();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
   document.querySelectorAll('[data-ini]').forEach(b => b.addEventListener('click', () => iniciar(b.dataset.ini)));
   $('#retomar')?.addEventListener('click', () => { location.hash = 'q'; });
+  $('#gp_retomar')?.addEventListener('click', () => { location.hash = 'gp'; });
+  $('#gp_comecar')?.addEventListener('click', iniciarGP);
   $('#instalar')?.addEventListener('click', async () => { if (pedidoInstalar) { pedidoInstalar.prompt(); pedidoInstalar = null; render(); } });
   if (h === 'q' && !run) return;
   ligar(); atualizarEstado();
 }
-addEventListener('hashchange', () => { fichaAberta = null; guiaoAberto = null; render(); });
-render(); sincronizar();
+addEventListener('hashchange', () => {
+  if (self.AUDIO?.ativo()) { lerGuiao(); guardarGuiao(true); AUDIO.parar(); }
+  fichaAberta = null; guiaoAberto = null; render();
+});
+render();
+(async () => {
+  if (self.AUDIO && self.indexedDB) {
+    try { for (const c of await AUDIO.recuperar()) anexarClip(c); audioPend = (await AUDIO.contagem()).porEnviar; } catch { }
+  }
+  sincronizar();
+})();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { }

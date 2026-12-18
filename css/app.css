@@ -174,3 +174,27 @@ table.py td.melhor{background:color-mix(in srgb,#2f9a6e 22%,var(--pap));font-wei
 .pa-l small{color:var(--mut);font-variant-numeric:tabular-nums}
 details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:32px}
 pre{background:var(--bg);border-radius:10px;padding:12px;font-size:13px;white-space:pre-wrap}
+
+/* Gravação de voz nos guiões */
+.gravacao h2{display:flex;align-items:center;gap:8px}.gravacao h2 svg{width:24px;height:24px;color:#c8553d}
+.grav{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:9px 18px;border-radius:99px;border:2px solid #c8553d;background:var(--pap);color:#b4493a;font-weight:750;cursor:pointer;transition:transform .12s,background .15s}
+.grav svg{width:20px;height:20px;flex:none}
+.grav:hover:not(:disabled){background:color-mix(in srgb,#c8553d 10%,var(--pap))}
+.grav:disabled{opacity:.4;cursor:not-allowed}
+.grav.peq{min-height:38px;padding:6px 14px;font-size:14.5px}.grav.peq svg{width:17px;height:17px}
+.grav.rec,.grav.rec:hover{background:#c8553d;color:#fff;animation:pulsa 1.6s ease-in-out infinite}
+.grav .t{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.22);border-radius:99px;padding:1px 9px}
+.grav.grande{min-height:64px;padding:12px 28px;font-size:18px;width:100%;justify-content:center;border-radius:18px}.grav.grande svg{width:26px;height:26px}
+@keyframes pulsa{0%,100%{box-shadow:0 0 0 0 rgba(200,85,61,.45)}50%{box-shadow:0 0 0 10px rgba(200,85,61,0)}}
+.pq-a{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px}
+.marcar{min-height:40px;border:2px dashed var(--azul);background:transparent;color:var(--azul);border-radius:99px;padding:6px 16px;font-weight:700;cursor:pointer}
+.marcar.on{border-style:solid;background:color-mix(in srgb,var(--azul) 12%,var(--pap))}
+.clips{display:grid;gap:8px;margin-top:8px}.clips:empty{display:none}
+.clip{background:var(--bg);border-radius:14px;padding:8px 12px}
+.clip-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.clip audio{height:40px;max-width:100%;flex:1 1 220px}
+.clip .dur{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px}
+.clip .erro{margin:6px 0 0;font-size:13.5px}
+.transc .tx{white-space:pre-wrap;background:var(--pap);border-radius:10px;padding:10px 12px;font-size:15px}
+.gp-voz{margin:0 0 6px}
+.gpq textarea{font-size:17px}

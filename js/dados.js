@@ -280,6 +280,28 @@
     }
   };
 
+  /* Guiões em modo participante (resposta à distância, por voz ou por escrito).
+     PROVISÓRIO: textos de consentimento a validar com a orientação e a comissão de ética.
+     O G3 neste modo é uma prova de conceito: não usar com jovens antes da aprovação ética. */
+  TEXTOS.guiao = {
+    participante: ['G1', 'G2', 'G3', 'G6'],
+    formal: {
+      consentimento: 'Esta entrevista faz parte de um estudo de doutoramento em Política Social (ISCSP) sobre o que acontece às opiniões e propostas dos jovens no Programa Escolhas. A participação é voluntária e confidencial. Pode responder por voz ou por escrito, saltar perguntas e parar quando quiser.',
+      voz: 'Autorizo a gravação da minha voz. As gravações ficam numa pasta privada, servem só para transcrição e análise e não são divulgadas.',
+      info: 'Responda a cada pergunta por voz, no botão Gravar, ou por escrito. Pode ouvir a gravação e gravar de novo antes de avançar.',
+      escrever: 'Ou escreva aqui a sua resposta',
+      fim: 'As suas respostas ficaram registadas. Agradecemos a sua colaboração.'
+    },
+    jovens: {
+      consentimento: 'Esta conversa faz parte de um estudo de doutoramento sobre o que acontece às opiniões e propostas dos jovens nos projetos. Participar é voluntário e confidencial: não pedimos o teu nome. Podes responder por voz ou por escrito, saltar perguntas e parar quando quiseres.',
+      voz: 'Aceito que a minha voz seja gravada. As gravações ficam guardadas num sítio privado, servem só para passar a escrito e analisar, e ninguém as divulga.',
+      info: 'Responde a cada pergunta por voz, no botão Gravar, ou por escrito. Podes ouvir o que gravaste e gravar de novo antes de avançar.',
+      escrever: 'Ou escreve aqui a tua resposta',
+      fim: 'As tuas respostas ficaram registadas.'
+    },
+    gravacao: 'Consentimento para gravação de voz obtido (texto provisório, a validar com a orientação e a comissão de ética).'
+  };
+
   window.BANCO = {
     versao: 'Anexo E v5 (18/12/2026)',
     ESCALAS, DIM_ERPJ, DIM_E, DIM_C, ERPJ_NUCLEO, ERPJ_CPCJ, ERPJ_COND, ECPCRE, ECPCRC,
