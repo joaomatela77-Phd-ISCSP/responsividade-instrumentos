@@ -14,6 +14,8 @@ const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d
 const fmtN = (x, d = 2) => x == null || isNaN(x) ? '–' : x.toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 let cfg = Object.assign({ url: '', chave: '', leitura: '', projetos: [], cpcj: true, inv: false, manterAudio: true }, LS.get('erp_cfg', {}));
+const PADRAO = window.CONFIG || {};
+if (!cfg.url && PADRAO.url) { cfg.url = PADRAO.url; if (!cfg.chave) cfg.chave = PADRAO.chave || ''; }
 let fixo = Object.assign({ projeto: '', inst: '', guiao: '', sessao: '' }, LS.get('erp_fixo', {}));
 let gp = LS.get('erp_gp', null);
 let regs = LS.get('erp_registos', []);
@@ -32,7 +34,10 @@ if ([...qp.keys()].length) {
   if (qp.get('i')) Object.assign(fixo, { inst: qp.get('i'), guiao: '', sessao: '' });
   if (qp.get('g')) Object.assign(fixo, { inst: 'guiao', guiao: qp.get('g'), sessao: qp.get('c') || '' });
   gCfg(); LS.set('erp_fixo', fixo);
-  try { history.replaceState(null, '', location.pathname + (fixo.inst && fixo.inst !== 'guiao' ? '#' + fixo.inst : '')); } catch { }
+  /* Tira da barra de endereço só o endereço e a chave; o instrumento, o projeto e o código ficam,
+     para que a app instalada no ecrã principal (sobretudo no iPhone) abra no mesmo sítio. */
+  const fica = new URLSearchParams(); for (const n of ['i', 'g', 'c', 'p']) if (qp.get(n)) fica.set(n, qp.get(n));
+  try { history.replaceState(null, '', location.pathname + (fica.toString() ? '?' + fica : '') + (fixo.inst && fixo.inst !== 'guiao' ? '#' + fixo.inst : '')); } catch { }
 }
 
 const INST = {
@@ -752,7 +757,7 @@ function vDados() {
     <section class="painel"><h2>Gravações dos guiões</h2><div id="d_audio"><p class="meta">A contar…</p></div>
     <label class="chk"><input type="checkbox" id="d_manter" ${cfg.manterAudio ? 'checked' : ''}> Manter uma cópia das gravações neste aparelho depois do envio. Sem esta opção, a cópia só é apagada depois de o Drive confirmar o tamanho do ficheiro.</label>
     <div class="row"><button class="btn" id="d_audio_env">Enviar gravações agora</button><button class="btn sec" id="d_audio_apagar">Apagar cópias já enviadas</button></div></section>
-    <section class="painel"><h2>Ligação ao Google Sheets</h2>
+    <section class="painel"><h2>Ligação ao Google Sheets</h2>${PADRAO.url ? `<p class="meta">${cfg.url === PADRAO.url ? 'Este aparelho usa a configuração pré-definida da app (js/config.js): os participantes não precisam de configurar nada.' : 'Atenção: este aparelho usa um endereço diferente do pré-definido na app.'}</p>` : ''}
     <div class="campos"><label>Endereço da app web do Apps Script<input id="d_url" value="${esc(cfg.url)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
     <label>Chave de recolha<input id="d_chave" value="${esc(cfg.chave)}" autocomplete="off"></label>
     <label>Chave de leitura (só investigador)<input id="d_leit" type="password" value="${esc(cfg.leitura)}" autocomplete="off"></label>
@@ -786,7 +791,7 @@ function ligarDados() {
     Object.assign(cfg, { url: $('#d_url').value.trim(), chave: $('#d_chave').value.trim(), leitura: $('#d_leit').value.trim(), projetos: $('#d_proj').value.split('\n').map(s => s.trim()).filter(Boolean), cpcj: $('#d_cpcj').checked, inv: $('#d_inv').checked });
     gCfg(); aviso('Definições guardadas.'); render(); sincronizar();
   });
-  $('#d_desfixar')?.addEventListener('click', () => { fixo = { projeto: '', inst: '', guiao: '', sessao: '' }; LS.set('erp_fixo', fixo); render(); });
+  $('#d_desfixar')?.addEventListener('click', () => { fixo = { projeto: '', inst: '', guiao: '', sessao: '' }; LS.set('erp_fixo', fixo); try { history.replaceState(null, '', location.pathname); } catch { } render(); });
   const infoAudio = async () => {
     const el = $('#d_audio'); if (!el) return;
     if (!self.AUDIO || !self.indexedDB) { el.innerHTML = '<p class="meta">Este browser não guarda gravações.</p>'; return; }
@@ -843,7 +848,9 @@ function ligarDados() {
     if (/^G\d/.test(v)) { u.searchParams.set('g', v); if ($('#l_cod').value.trim()) u.searchParams.set('c', $('#l_cod').value.trim()); }
     else u.searchParams.set('i', v);
     if ($('#l_proj').value.trim()) u.searchParams.set('p', $('#l_proj').value.trim());
-    if (cfg.url) u.searchParams.set('s', cfg.url); if (cfg.chave) u.searchParams.set('k', cfg.chave);
+    /* Com a configuração pré-definida (js/config.js) a ligação dispensa o endereço e a chave. */
+    if (cfg.url && cfg.url !== PADRAO.url) u.searchParams.set('s', cfg.url);
+    if (cfg.chave && (cfg.chave !== PADRAO.chave || cfg.url !== PADRAO.url)) u.searchParams.set('k', cfg.chave);
     $('#l_out').innerHTML = `<p class="url"><code>${esc(u.href)}</code></p><div class="row"><button class="btn sec" id="l_copiar">Copiar ligação</button></div><div id="qr"></div>`;
     $('#l_copiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.href); aviso('Ligação copiada.'); } catch { aviso('Não foi possível copiar.'); } });
     desenharQR(u.href);

@@ -10,7 +10,8 @@ App web instalável (PWA) para recolher os instrumentos provisórios do Anexo E 
 4. **Implementar > Nova implementação > Tipo: App da Web**. Executar como: **eu**. Quem tem acesso: **Qualquer pessoa**. Autoriza quando o Google pedir.
 5. Copia o endereço que termina em `/exec`.
 6. Na app, abre **Dados** e preenche o endereço, a chave de recolha, a chave de leitura e a lista de projetos. Guarda.
-7. Carrega em **Testar a ligação**. A app confirma se o envio, a leitura e as gravações estão a funcionar, e avisa se o Apps Script ainda for a versão antiga.
+7. Para que nenhum participante tenha de configurar nada, escreve o endereço e a chave de recolha em `js/config.js` e publica. A partir daí, qualquer aparelho que abra a app já envia as respostas e as gravações. A chave de leitura nunca vai para esse ficheiro, porque ele é público.
+8. Carrega em **Testar a ligação**. A app confirma se o envio, a leitura e as gravações estão a funcionar, e avisa se o Apps Script ainda for a versão antiga.
 
 Cada instrumento fica numa folha própria (`erpj`, `ecpcre`, `ecpcrc`, `ficha`, `guiao`), uma linha por resposta, uma coluna por item. As fichas e as sessões dos guiões atualizam a mesma linha quando são editadas. As gravações ficam na pasta privada "Responsividade · áudio" do teu Google Drive e na folha `audio`, uma linha por gravação.
 
@@ -27,7 +28,7 @@ A app são ficheiros estáticos. A forma mais simples é o GitHub Pages: põe es
 
 ## 4. Enviar aos respondentes
 
-Em **Dados > Ligação para um projeto**, escolhe o instrumento e o projeto e gera a ligação (e o código QR). Quem a abrir vê só esse questionário, com o projeto e o envio já configurados. Serve também para preparar um tablet do projeto: no fim de cada resposta, "Nova resposta" deixa o aparelho pronto para o jovem seguinte.
+Em **Dados > Ligação para um projeto**, escolhe o instrumento e o projeto e gera a ligação (e o código QR). Quem a abrir vê só esse questionário, com o projeto e o envio já configurados, sem tocar em definições. Com `js/config.js` preenchido, a ligação fica curta (só o instrumento e o projeto). Se o participante instalar a app a partir dessa página, a app instalada abre no mesmo questionário, também no iPhone. Para um questionário único, não é preciso instalar: basta abrir a ligação. Serve também para preparar um tablet do projeto: no fim de cada resposta, "Nova resposta" deixa o aparelho pronto para o jovem seguinte.
 
 ## 5. Alterar itens depois do painel de peritos
 
