@@ -6,6 +6,6 @@
    um segredo: vai em todas as ligações enviadas aos participantes e só permite
    ACRESCENTAR respostas. A chave de LEITURA nunca se escreve aqui. */
 window.CONFIG = {
-  url: '',    // endereço /exec da app web do Apps Script
-  chave: ''   // CHAVE_RECOLHA definida no Code.gs
+  url: 'https://script.google.com/macros/s/AKfycbzWn6J7SxpEIdberDv5kweWjNiA2zfUEaOH3wcpJL_hVi9iBJChnjDZR3-y72nAdVW-/exec',    // endereço /exec da app web do Apps Script
+  chave: 'recolha-7Kq2'   // CHAVE_RECOLHA definida no Code.gs
 };
