@@ -204,3 +204,6 @@ pre{background:var(--bg);border-radius:10px;padding:12px;font-size:13px;white-sp
 .previa .lnk{color:#fff;font-weight:700}
 .dica{margin:-6px 0 0;font-size:13.5px}
 .qcard.sem-anim{animation:none}
+
+/* O atributo hidden prevalece sobre display:block e display:flex dos rótulos */
+[hidden]{display:none!important}
